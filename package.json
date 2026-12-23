@@ -1,9 +1,9 @@
 {
-  "name": "alfa-driving-school-feedback",
-  "version": "1.1.0",
+  "name": "alfa-feedback",
+  "version": "2.0.0",
   "private": true,
-  "engines": { "node": ">=20" },
-  "scripts": { "dev": "vercel dev", "start": "vercel dev" },
-  "dependencies": { "@supabase/supabase-js": "^2.57.0" },
-  "devDependencies": { "vercel": "^48.1.0" }
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.68.0" }
 }

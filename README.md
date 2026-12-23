@@ -1,71 +1,38 @@
-# ALFA DRIVING SCHOOL — Feedback & Performance Portal
+# ALFA Driving School: student feedback app
 
-A Vercel-ready version of the original premium navy-and-gold feedback application. The approved student-facing layout and flow are retained; the application branding and CSV export filename are updated to ALFA DRIVING SCHOOL.
+Students rate their instructors and the office. Only the owner sees the results.
 
-## What is included
+Runs on the Cloudflare free plan: one Worker and one D1 database. No Supabase, no Vercel, no API keys.
 
-- Student can review multiple four-wheeler and two-wheeler instructors using the photo-card gallery.
-- Each instructor review supports an independent 1–10 rating and written comment.
-- **Save & Continue** stores the review in the browser draft and moves to the next selected instructor; it does not submit the whole feedback.
-- Students can return and add more instructor feedback, optionally add Office & Admin feedback, review the summary, and submit everything once.
-- Admin dashboard with private submitted feedback, staff performance averages, rating counts, leaderboard, office rating summary, instructor add/edit/archive, photo uploads, CSV export, school settings and password change.
-- Supabase Postgres for permanent records and Supabase Storage for instructor photos.
-- Vercel serverless API; no local JSON file or in-memory session storage.
+## ഓൺലൈൻ ആക്കാൻ (ഒരു തവണ മാത്രം)
 
-## 1. Configure Supabase
+1. [dash.cloudflare.com](https://dash.cloudflare.com)-ൽ free account എടുക്കുക.
+2. **Workers & Pages → Create → Import a repository** തുറന്ന് GitHub connect ചെയ്യുക.
+3. ഈ repository തിരഞ്ഞെടുക്കുക. Project name `alfa-feedback` എന്നുതന്നെ വേണം. മറ്റൊന്നും മാറ്റാതെ **Deploy** അമർത്തുക. Database തനിയെ ഉണ്ടാകും.
+4. **ഉടനെ** കിട്ടിയ link-ന്റെ അവസാനം `/admin` ചേർത്ത് തുറന്ന് owner password ഉണ്ടാക്കുക. ആദ്യം തുറക്കുന്ന ആൾക്കാണ് password ഉണ്ടാക്കാൻ കഴിയുക.
+5. **Instructors**-ൽ രണ്ട് two-wheeler instructor-മാരുടെ പേരും എല്ലാവരുടെയും photo-യും ചേർക്കുക.
+6. `/admin` ഇല്ലാത്ത link വിദ്യാർത്ഥികൾക്ക് അയക്കുക.
 
-1. Open your Supabase project.
-2. Go to **SQL Editor → New query**.
-3. Paste and run `supabase/migrations/001_initial_schema.sql`.
-4. The script creates the tables, indexes, restrictive RLS policies, public instructor-photo bucket and starter instructor records.
-5. In **Project Settings → API Keys**, copy the Project URL, publishable key, and your newly rotated secret key.
+## Deploying (English)
 
-The publishable key is not currently required by the browser because all database operations go through the server API. Keep it available for future client-side Supabase features. **Never put the secret key in frontend code or commit it to Git.**
+1. Create a free Cloudflare account.
+2. Open **Workers & Pages → Create → Import a repository** and connect GitHub.
+3. Pick this repository, keep the project name `alfa-feedback`, change nothing else, and deploy. The database and its tables are created automatically.
+4. Straight away, open `/admin` on the new address and create the owner password. Whoever opens it first sets the password.
+5. Every later push to the main branch redeploys the app. The saved feedback is kept.
 
-## 2. Deploy to Vercel
+## Forgotten password
 
-1. Upload/extract this folder into a GitHub repository, or import the project folder using Vercel.
-2. In Vercel → Project → **Settings → Environment Variables**, add (the project URL and publishable key are already prefilled in `.env.example`):
+In Cloudflare, open the D1 database, then **Console**, and run `DELETE FROM settings WHERE key = 'password'`. Open `/admin` at once and create a new one. Feedback is not affected.
 
-   | Name | Value |
-   |---|---|
-   | `SUPABASE_URL` | `https://YOUR_PROJECT_REF.supabase.co` |
-   | `SUPABASE_PUBLISHABLE_KEY` | Your `sb_publishable_...` key |
-   | `SUPABASE_SECRET_KEY` | Your **new** `sb_secret_...` key |
-   | `ADMIN_USERNAME` | `admin` |
-   | `ADMIN_INITIAL_PASSWORD` | A temporary strong password (recommended); if omitted, the first-time fallback is `2026` |
-   | `SESSION_SECRET` | A random secret of at least 32 characters |
+## Files
 
-3. Deploy. The first successful login creates the initial admin account if the `admin_users` table is empty. Use the configured `ADMIN_USERNAME` and `ADMIN_INITIAL_PASSWORD` (or the fallback `admin` / `2026` if no initial password was configured).
-4. Immediately open **Admin → Settings** and change the password to a strong unique password.
-5. Test student submission and admin access before sharing the URL.
+| File | What it does |
+|---|---|
+| `src/worker.js` | Server: saves feedback, sign-in, results, Excel download, Telegram alerts |
+| `public/index.html`, `student.js` | Student page |
+| `public/admin.html`, `owner.js` | Owner page |
+| `public/style.css`, `scene*.svg` | The glass design, day and night |
+| `wrangler.jsonc` | Cloudflare settings |
 
-Generate a session secret locally with `openssl rand -hex 32` or a password manager. Do not use the example values in production.
-
-## 3. Local development
-
-Requires Node.js 20+ and a Vercel account/CLI. Copy `.env.example` to `.env.local`, fill in the environment values, then run:
-
-```bash
-npm install
-npx vercel dev
-```
-
-Open the local URL printed by Vercel.
-
-## Security notes
-
-- The Supabase secret key is used only in the Vercel serverless function.
-- Admin sessions are signed, HTTP-only, Secure, SameSite cookies with an eight-hour expiry.
-- Passwords are stored as salted scrypt hashes, not plaintext.
-- Browser access to the database tables is denied by RLS; the server API uses the secret key.
-- Student reviews are private and only returned by the authenticated admin endpoint.
-- Set a strong `ADMIN_INITIAL_PASSWORD` and `SESSION_SECRET` before first deployment. Never commit `.env.local`.
-
-## Initial staff list
-
-The original prototype's staff roster is retained as seed data: Jinosh, Sijimon and Anil for four-wheelers, plus two editable two-wheeler placeholders. Update the two-wheeler names and upload actual staff portraits under **Admin → Manage Staff**.
-
-## Notes
-
-The app uses the original approved dark navy / warm gold interface. It does not include a local JSON persistence fallback: Supabase must be configured and the SQL migration must be run before the hosted app can operate.
+Run it on a computer with `npm install` and `npm run dev`.

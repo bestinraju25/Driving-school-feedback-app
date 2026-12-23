@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1600" preserveAspectRatio="xMidYMax slice">
+<defs>
+<linearGradient id="s" x2="0" y2="1"><stop stop-color="#3fa9dc"/><stop offset=".55" stop-color="#a9def0"/><stop offset="1" stop-color="#fdeec4"/></linearGradient>
+<linearGradient id="f" x2="0" y2="1"><stop stop-color="#8fce4e"/><stop offset="1" stop-color="#2f8f45"/></linearGradient>
+<g id="p"><path d="M-7 0C-4-120 4-200 26-290l10 3C18-200 12-110 9 0z" fill="#6b4a32"/><g fill="#1f7a4a"><path d="M32-292c-40-40-96-36-126 6 44-20 84-18 126-6z"/><path d="M32-292c-24-58-78-78-120-60 50 6 84 26 120 60z"/><path d="M32-292c0-62 40-98 86-96-38 18-66 50-86 96z"/><path d="M32-292c42-36 98-30 124 14-42-22-82-24-124-14z"/><path d="M32-292c36-4 74 28 78 76-22-38-44-60-78-76z"/><path d="M32-292c-38 0-74 34-74 82 20-40 40-64 74-82z"/></g></g>
+</defs>
+<path fill="url(#s)" d="M0 0h900v1000H0z"/>
+<circle cx="660" cy="330" r="92" fill="#fff6cf"/><circle cx="660" cy="330" r="150" fill="#fff6cf" opacity=".35"/>
+<g fill="#fff" opacity=".85"><path d="M90 250c0-34 50-42 66-16 20-34 84-24 84 16 30 0 34 34 6 34H86c-28 0-26-34 4-34z"/><path d="M420 150c0-24 36-30 48-12 14-24 60-16 60 12 22 0 24 24 4 24H416c-20 0-18-24 4-24z"/></g>
+<path d="M0 860c110-90 200-120 320-50 90-110 220-130 330-30 90-60 170-50 250 10v260H0z" fill="#6bb7a0"/>
+<path d="M0 940c160-70 300-50 450-10s300 20 450-30v300H0z" fill="#3f9d6c"/>
+<path d="M0 1000c300-30 600-30 900 0v600H0z" fill="url(#f)"/>
+<g stroke="#e9f7a8" stroke-width="4" opacity=".5" fill="none"><path d="M0 1080l330-50M0 1180l270-90M0 1330l200-150M900 1080l-330-50M900 1180l-270-90M900 1330l-200-150"/></g>
+<path d="M425 990h50l330 610H95z" fill="#3b4348"/><path d="M425 990h6L135 1600H95zM475 990h-6l296 610h40z" fill="#f4f1e6"/>
+<g fill="#f4f1e6"><path d="M448 1005h4l1 25h-6zM446 1055h8l3 45h-14zM441 1135h18l6 75h-30zM432 1260h36l12 120h-60zM416 1440h68l14 160h-96z"/></g>
+<use href="#p" x="90" y="1130"/><use href="#p" transform="translate(790 1110) scale(-.9 .9)"/><use href="#p" transform="translate(240 1030) scale(.5)"/><use href="#p" transform="translate(650 1025) scale(-.45 .45)"/>
+</svg>
