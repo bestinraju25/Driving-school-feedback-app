@@ -25,12 +25,13 @@ function onSubmit(form, work) {
 
 function gate(state) {
   const setup = state.setup;
-  $('app').innerHTML = `${brand(state.school)}<div style="height:clamp(60px,18dvh,200px)"></div><form class="box glass"><div><h2>${setup ? 'Create the owner password' : 'Owner sign in'}</h2>
+  view(true);
+  $('app').innerHTML = `${brand(state.school)}<span></span><form class="box glass"><div><h2>${setup ? 'Create the owner password' : 'Owner sign in'}</h2>
     ${setup ? '<p class="soft">This is the first visit. Choose a password only you know.</p>' : ''}</div>
     <input name="username" value="owner" autocomplete="username" hidden>
     <label class="f">Password<input name="p" type="password" required minlength="${setup ? 10 : 1}" autocomplete="${setup ? 'new' : 'current'}-password"></label>
     ${setup ? '<small>At least 10 characters.</small>' : ''}
-    <button class="btn go">${setup ? 'Save and open' : 'Sign in'}</button></form><a class="btn sm glass" style="justify-self:center" href="./">Student page</a>`;
+    <button class="btn go">${setup ? 'Save and open' : 'Sign in'}</button><a class="link" style="justify-self:center" href="./">Student page</a></form>`;
   onSubmit(document.querySelector('form'), async f => { await api(setup ? '/owner/setup' : '/owner/login', 'POST', { key: await stretch(f.get('p')) }); await load(); });
 }
 
@@ -108,6 +109,7 @@ async function shrink(file) {
 }
 
 function show() {
+  view(false);
   $('app').innerHTML = `${brand(data.school)}${views[tab]()}<nav class="bar glass" aria-label="Sections">${TABS.map(([id, label, i]) => `<button data-go="${id}" ${tab === id ? 'aria-current="page"' : ''}>${icon(i)}${label}</button>`).join('')}</nav>`;
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { tab = b.dataset.go; show(); scrollTo(0, 0); });
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => edit(b.dataset.edit));

@@ -8,6 +8,8 @@ const ICONS = {
 };
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 const face = (p, small) => p.photo ? `<img class="face${small ? ' s' : ''}" src="${esc(p.photo)}" alt="">` : `<span class="face${small ? ' s' : ''}" aria-hidden="true">${esc([...p.name][0] || '?')}</span>`;
+// "open" pages show the photograph; the others blur it behind the glass.
+const view = open => { document.body.dataset.view = open ? 'open' : ''; $('app').classList.toggle('open', open); };
 const brand = school => `<div class="brand glass"><span class="plate" aria-hidden="true">L</span>${esc(school)}</div>`;
 
 let toastTimer;
