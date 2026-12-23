@@ -38,14 +38,7 @@ function gate(state) {
 }
 
 const views = {
-  home() {
-    const today = Math.floor((Date.now() + 198e5) / 864e5), counts = new Map(data.days.map(d => [d.day, d.n]));
-    const days = Array.from({ length: 30 }, (_, i) => counts.get(today - 29 + i) || 0), max = Math.max(1, ...days), month = days.reduce((a, b) => a + b, 0);
-    const ranked = data.people.filter(p => p.count).sort((a, b) => (b.avg ?? 0) - (a.avg ?? 0));
-    return `<section class="box glass"><div class="stats"><div><span class="big">${data.total}</span><small>Students</small></div><div><span class="big">${one(data.avg)}</span><small>Instructors, out of 10</small></div><div><span class="big">${one(data.officeAvg)}</span><small>Office, out of 10</small></div></div></section>
-      <section class="box glass"><div><h3>${month} in the last 30 days</h3></div><div class="days" role="img" aria-label="${month} responses in the last 30 days">${days.map(n => `<i class="${n ? 'on' : ''}" style="height:${n / max * 100}%"></i>`).join('')}</div><div class="row"><small class="grow">30 days ago</small><small>Today</small></div></section>
-      <section class="box glass"><h3>Instructor ratings</h3><div class="list">${ranked.map(p => `<div class="row"><span class="pose s">${portrait(p)}</span><div class="grow"><b>${esc(p.name)}</b> <small>${p.count} review${p.count > 1 ? 's' : ''}</small><div class="track"><i style="width:${(p.avg || 0) * 10}%"></i></div></div>${score(p.avg)}</div>`).join('') || '<p class="soft">Ratings appear here after the first student sends feedback.</p>'}</div></section>`;
-  },
+  home: resultsShell,
   chat() {
     return `<section class="box glass"><input id="find" type="search" placeholder="Search names and comments" aria-label="Search" value="${esc(find)}">
       <select id="filter" aria-label="Show feedback about"><option value="">Everyone</option><option value="office" ${filter === 'office' ? 'selected' : ''}>Office</option>${data.people.map(p => `<option value="${esc(p.id)}" ${filter === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
@@ -63,6 +56,7 @@ const views = {
         <input name="photo" type="file" accept="image/*" aria-label="Background photo" required><button class="btn go">Use this photo</button>${l.photo ? '<button type="button" class="btn" id="original">Go back to the original photo</button>' : ''}</form>
       <section class="box glass"><h3>Colour</h3><div class="swatches">${COLORS.map(([c, n]) => `<button style="background:${c || '#ffc56b'}" data-color="${c}" aria-label="${n}" aria-pressed="${(l.color || '') === c}">${icon('tick')}</button>`).join('')}</div></section>
       <form class="box glass" id="words"><div><h3>Words</h3><p class="soft">Leave a box empty to keep the words shown in it.</p></div>${Object.entries(FIELDS).map(([k, label]) => `<div class="f"><b>${label}</b>${w('en', k)}${w('ml', k)}</div>`).join('')}<button class="btn go">Save words</button></form>
+      <form class="box glass" id="skills"><div><h3>Instructor highlights</h3><p class="soft">What students can tick about an instructor. One on each line, up to 12.</p></div><textarea name="skills" aria-label="Instructor highlights" rows="7">${esc(data.skills.join('\n'))}</textarea><button class="btn go">Save highlights</button></form>
       <form class="box glass" id="tags"><div><h3>Office highlights</h3><p class="soft">What students can tick about the office. One on each line, up to 12.</p></div><textarea name="tags" aria-label="Office highlights" rows="7">${esc(data.tags.join('\n'))}</textarea><button class="btn go">Save highlights</button></form>`;
   },
   gear() {
@@ -161,6 +155,7 @@ function show() {
   $('app').innerHTML = `${brand(data.school)}${views[tab]()}<nav class="bar glass" aria-label="Sections">${TABS.map(([id, label, i]) => `<button data-go="${id}" ${tab === id ? 'aria-current="page"' : ''}>${icon(i)}${label}</button>`).join('')}</nav>`;
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { tab = b.dataset.go; show(); scrollTo(0, 0); });
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => edit(b.dataset.edit));
+  if (tab === 'home') loadResults();
   if (tab === 'chat') {
     $('find').oninput = e => { find = e.target.value; found(); };
     $('filter').onchange = e => { filter = e.target.value; found(); };
@@ -173,6 +168,7 @@ function show() {
     onSubmit($('name'), async f => put({ school: f.get('school'), ...(f.has('nologo') ? { logo: '' } : f.get('logo').size ? { logo: await shrinkLogo(f.get('logo')) } : {}) }));
     onSubmit($('photo'), async f => put(await backdrop(f.get('photo')), 'New background is live'));
     onSubmit($('words'), async f => put({ words: Object.fromEntries(['en', 'ml'].map(l => [l, Object.fromEntries(Object.keys(FIELDS).map(k => [k, f.get(`${l}-${k}`)]))])) }));
+    onSubmit($('skills'), async f => put({ skills: f.get('skills').split('\n') }));
     onSubmit($('tags'), async f => put({ tags: f.get('tags').split('\n') }));
     if ($('original')) $('original').onclick = () => put({ photo: '' }).catch(e => toast(e.message));
     document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => put({ color: b.dataset.color }).catch(e => toast(e.message)));

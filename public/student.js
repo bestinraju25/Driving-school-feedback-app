@@ -19,6 +19,7 @@ const TEXT = {
     ready: 'അയക്കട്ടെ?', from: n => `അയക്കുന്നത്: ${n}`, noName: 'പേര് ചേർത്തിട്ടില്ല', nothing: 'അയക്കാൻ ഒന്നുമില്ല', nothingHint: 'പിന്നോട്ട് പോയി റേറ്റിംഗോ അഭിപ്രായമോ ചേർക്കൂ.', edit: 'മാറ്റാം', send: 'ഫീഡ്ബാക്ക് അയക്കാം', sending: 'അയക്കുന്നു…',
     finish: 'കഴിഞ്ഞു', failed: 'ഫോം തുറക്കാനായില്ല', again: 'വീണ്ടും ശ്രമിക്കാം',
     // Words that arrive from the server in English.
+    'Patient': 'ക്ഷമയോടെ പഠിപ്പിച്ചു', 'Explains clearly': 'വ്യക്തമായി പറഞ്ഞുതന്നു', 'Builds confidence': 'ആത്മവിശ്വാസം തന്നു', 'On time': 'കൃത്യസമയം പാലിച്ചു', 'Friendly': 'നല്ല പെരുമാറ്റം', 'Safe driving': 'സുരക്ഷിത ഡ്രൈവിംഗ്',
     'Car instructor': 'കാർ പരിശീലകൻ', 'Two-wheeler instructor': 'ടൂവീലർ പരിശീലകൻ', 'Smooth scheduling': 'സമയക്രമം', 'Friendly staff': 'സ്റ്റാഫിന്റെ പെരുമാറ്റം', 'Quick documentation': 'വേഗത്തിലുള്ള പേപ്പർവർക്ക്', 'Clear information': 'വ്യക്തമായ വിവരങ്ങൾ', 'Helpful support': 'സഹായം', 'Clean office': 'വൃത്തിയുള്ള ഓഫീസ്',
   },
 };
@@ -146,11 +147,12 @@ const screens = {
 // Everything typed is kept as it is typed; Done only closes the pop-up.
 let base = '', stepped = false;
 function openSheet(p, r) {
+  r.tags ??= []; // a draft from before instructors had highlights
   const d = document.createElement('dialog');
   d.className = 'sheet glass'; d.id = 'sheet';
   d.setAttribute('aria-labelledby', 'sheet-name');
   d.innerHTML = `<header class="sheet-top"><span class="pose">${portrait(p)}</span><div class="grow"><h2 id="sheet-name">${esc(p.name)}</h2><p class="soft">${local(p.role)}</p></div><button class="btn round x" aria-label="${T.close}">${icon('close')}</button></header>
-    <div class="box">${rater(r)}${p.office ? `<div role="group" aria-label="${T.well}"><b>${T.well}</b><div class="chips" style="margin-top:8px">${info.tags.map(t => `<button data-tag="${esc(t)}" aria-pressed="${r.tags.includes(t)}">${local(t)}</button>`).join('')}</div></div>` : ''}
+    <div class="box">${rater(r)}<div role="group" aria-label="${T.well}"><b>${T.well}</b><div class="chips" style="margin-top:8px">${(p.office ? info.tags : info.skills).map(t => `<button data-tag="${esc(t)}" aria-pressed="${r.tags.includes(t)}">${local(t)}</button>`).join('')}</div></div>
     <label class="f">${T.comments}<textarea id="comment" rows="3" maxlength="1000" placeholder="${p.office ? T.officeComment : T.commentHint}">${esc(r.comment)}</textarea></label><button class="btn go ok">${T.ok}</button></div>`;
   d.dataset.id = p.id;
   document.body.append(d);
@@ -178,7 +180,7 @@ function show() {
   if (person) {
     if (!base || base === 'home') { base = 'who'; view(false); screens.who(); }
     old?.remove();
-    return openSheet(person, person.office ? draft.office : draft.reviews[person.id] ??= { rating: null, comment: '' });
+    return openSheet(person, person.office ? draft.office : draft.reviews[person.id] ??= { rating: null, tags: [], comment: '' });
   }
   if (!Object.hasOwn(screens, name)) name = name === 'rate' ? 'who' : 'home';
   if (name !== 'done') sent = false;

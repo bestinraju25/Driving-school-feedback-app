@@ -27,7 +27,7 @@ A Cloudflare Pages project named `alfa-feedback` holds one small file, `pages-li
 
 ## Changing the design
 
-Sign in at `/admin` and open **Design**: school name, logo, background photo, colour, the words students see (English and Malayalam) and the office highlights. Changes appear at once; nothing needs to be deployed.
+Sign in at `/admin` and open **Design**: school name, logo, background photo, colour, the words students see (English and Malayalam) and the highlights students can tick. Changes appear at once; nothing needs to be deployed.
 
 ## Forgotten password
 
@@ -40,6 +40,7 @@ In Cloudflare, open the D1 database, then **Console**, and run `DELETE FROM sett
 | `src/worker.js` | Server: saves feedback, sign-in, results, Excel download, Telegram alerts |
 | `public/index.html`, `student.js` | Student page |
 | `public/admin.html`, `owner.js` | Owner page |
+| `public/results.js` | Results: top instructor, highlights and graphs by week, month or year |
 | `public/style.css`, `road*.webp` | The design and its background photograph (AI-generated) |
 | `public/anek-*.woff2` | Anek Malayalam typeface (SIL Open Font License, see `FONT-LICENSE.txt`) |
 | `public/cutout.js`, `public/cutout/` | Removes the background from instructor photos in the owner's browser (MediaPipe, Apache 2.0) |

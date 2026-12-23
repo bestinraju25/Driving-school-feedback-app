@@ -11,7 +11,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS submissions (
      id TEXT PRIMARY KEY, student TEXT NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS reviews (
-     submission_id TEXT NOT NULL, instructor_id TEXT NOT NULL, rating INTEGER, comment TEXT NOT NULL,
+     submission_id TEXT NOT NULL, instructor_id TEXT NOT NULL, rating INTEGER, comment TEXT NOT NULL, tags TEXT NOT NULL DEFAULT '[]',
      PRIMARY KEY (submission_id, instructor_id))`,
   `CREATE TABLE IF NOT EXISTS office (
      submission_id TEXT PRIMARY KEY, rating INTEGER, tags TEXT NOT NULL, comment TEXT NOT NULL)`,
@@ -37,6 +37,10 @@ async function look(db, s) {
   return { color: s.color || '', words: parse(s.words, {}), ...Object.fromEntries(results.map(r => [r.key, `/api/image/${r.key}?v=${r.v}`])) };
 }
 
+// The same for instructors.
+const SKILLS = ['Patient', 'Explains clearly', 'Builds confidence', 'On time', 'Friendly', 'Safe driving'];
+const skillsOf = s => parse(s.skills, SKILLS);
+
 class Fail extends Error { constructor(status, message) { super(message); this.status = status; } }
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
@@ -48,6 +52,9 @@ let ready;
 function prepare(db) {
   ready ??= (async () => {
     await db.batch(SCHEMA.map(q => db.prepare(q)));
+    // Databases made before instructors had highlights lack this column.
+    const table = await db.prepare(`SELECT sql FROM sqlite_master WHERE name = 'reviews'`).first();
+    if (!/\btags\b/.test(table.sql)) await db.prepare(`ALTER TABLE reviews ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'`).run().catch(e => { if (!/duplicate column/i.test(e.message)) throw e; });
     const seeded = await db.prepare(`SELECT 1 FROM settings WHERE key = 'secret'`).first();
     if (!seeded) {
       await db.batch([
@@ -122,8 +129,8 @@ async function submit(db, body, s, ctx) {
   const list = Array.isArray(body.reviews) ? body.reviews.slice(0, 40) : [];
   const seen = new Map();
   for (const r of list) {
-    const clean = { id: text(r?.id, 64), rating: rating(r?.rating), comment: text(r?.comment, 1000) };
-    if (clean.rating || clean.comment) seen.set(clean.id, clean);
+    const clean = { id: text(r?.id, 64), rating: rating(r?.rating), comment: text(r?.comment, 1000), tags: skillsOf(s).filter(t => r?.tags?.includes?.(t)) };
+    if (clean.rating || clean.comment || clean.tags.length) seen.set(clean.id, clean);
   }
   const reviews = [...seen.values()];
   let office = null;
@@ -141,14 +148,14 @@ async function submit(db, body, s, ctx) {
   // One batch is one transaction: feedback is saved whole or not at all.
   await db.batch([
     db.prepare(`INSERT INTO submissions VALUES (?, ?, ?)`).bind(id, student, Date.now()),
-    ...reviews.map(r => db.prepare(`INSERT INTO reviews VALUES (?, ?, ?, ?)`).bind(id, r.id, r.rating, r.comment)),
+    ...reviews.map(r => db.prepare(`INSERT INTO reviews (submission_id, instructor_id, rating, comment, tags) VALUES (?, ?, ?, ?, ?)`).bind(id, r.id, r.rating, r.comment, JSON.stringify(r.tags))),
     ...(office ? [db.prepare(`INSERT INTO office VALUES (?, ?, ?, ?)`).bind(id, office.rating, JSON.stringify(office.tags), office.comment)] : []),
   ]);
 
   if (s.tg_token && s.tg_chat) {
-    const line = (name, r) => `${name}: ${r.rating ? r.rating + '/10' : 'no rating'}${r.comment ? '\n' + r.comment : ''}`;
+    const line = (name, r) => `${name}: ${r.rating ? r.rating + '/10' : 'no rating'}${r.tags.length ? '\n' + r.tags.join(', ') : ''}${r.comment ? '\n' + r.comment : ''}`;
     const parts = [`New feedback from ${student || 'a student (no name)'}`, ...reviews.map(r => line(names.get(r.id), r))];
-    if (office) parts.push(line('Office', office) + (office.tags.length ? '\n' + office.tags.join(', ') : ''));
+    if (office) parts.push(line('Office', office));
     ctx.waitUntil(telegram(s.tg_token, 'sendMessage', { chat_id: s.tg_chat, text: parts.join('\n\n').slice(0, 4000) }).catch(e => console.error('Telegram:', e.message)));
   }
 }
@@ -161,29 +168,50 @@ async function telegram(token, method, body) {
 }
 
 async function dashboard(db, s) {
-  const [people, scores, totals, days, subs, revs, office] = (await db.batch([
+  const [people, scores, totals, subs, revs, office] = (await db.batch([
     db.prepare(`${PEOPLE} ORDER BY sort, name`),
     db.prepare(`SELECT instructor_id id, COUNT(*) n, AVG(rating) avg FROM reviews GROUP BY instructor_id`),
     db.prepare(`SELECT (SELECT COUNT(*) FROM submissions) total, (SELECT AVG(rating) FROM reviews) avg,
                        (SELECT AVG(rating) FROM office) officeAvg, (SELECT COUNT(*) FROM office) officeCount`),
-    db.prepare(`SELECT CAST((created_at + 19800000) / 86400000 AS INTEGER) day, COUNT(*) n FROM submissions WHERE created_at > ? GROUP BY day`).bind(Date.now() - 31 * 864e5),
     db.prepare(`SELECT * FROM submissions ORDER BY created_at DESC LIMIT 300`),
     db.prepare(`SELECT * FROM reviews WHERE submission_id IN (SELECT id FROM submissions ORDER BY created_at DESC LIMIT 300)`),
     db.prepare(`SELECT * FROM office WHERE submission_id IN (SELECT id FROM submissions ORDER BY created_at DESC LIMIT 300)`),
   ])).map(r => r.results);
   const by = new Map(subs.map(x => [x.id, { id: x.id, student: x.student, at: x.created_at, reviews: [], office: null }]));
-  for (const r of revs) by.get(r.submission_id)?.reviews.push({ id: r.instructor_id, rating: r.rating, comment: r.comment });
+  for (const r of revs) by.get(r.submission_id)?.reviews.push({ id: r.instructor_id, rating: r.rating, comment: r.comment, tags: parse(r.tags, []) });
   for (const o of office) { const x = by.get(o.submission_id); if (x) x.office = { rating: o.rating, comment: o.comment, tags: JSON.parse(o.tags) }; }
   const score = new Map(scores.map(x => [x.id, x]));
   return {
-    school: s.school, telegram: !!(s.tg_token && s.tg_chat), ...totals[0], days, feedback: [...by.values()],
+    school: s.school, telegram: !!(s.tg_token && s.tg_chat), ...totals[0], feedback: [...by.values()],
     people: people.map(p => ({ ...person(p), count: score.get(p.id)?.n || 0, avg: score.get(p.id)?.avg ?? null })),
   };
 }
 
+// Everything the Results page needs for one period: each person's reviews per day (also for the
+// period before, to compare), highlights counted, and their best and lowest rated comments.
+async function periodStats(db, q) {
+  const [from, to, before] = ['from', 'to', 'before'].map(k => Number(q.get(k)));
+  if (![from, to, before].every(Number.isInteger) || before > from || from > to || to - before > 800) throw new Fail(400, 'Choose another period.');
+  const ms = day => day * 864e5 - 198e5; // a day starts at midnight in India
+  const rows = `submissions s JOIN (SELECT submission_id, instructor_id id, rating, comment, tags FROM reviews
+      UNION ALL SELECT submission_id, 'office', rating, comment, tags FROM office) r ON r.submission_id = s.id`;
+  const within = `s.created_at >= ? AND s.created_at < ?`;
+  const [days, tags, comments, students] = (await db.batch([
+    db.prepare(`SELECT r.id, CAST((s.created_at + 19800000) / 86400000 AS INTEGER) day, COUNT(*) n, COUNT(r.rating) rated, SUM(r.rating) sum
+      FROM ${rows} WHERE ${within} GROUP BY 1, 2`).bind(ms(before), ms(to + 1)),
+    db.prepare(`SELECT r.id, j.value tag, COUNT(*) n FROM ${rows}, json_each(r.tags) j WHERE ${within} GROUP BY 1, 2 ORDER BY n DESC, tag`).bind(ms(from), ms(to + 1)),
+    db.prepare(`SELECT id, comment, rating, student FROM (SELECT r.id, r.comment, r.rating, s.student,
+        ROW_NUMBER() OVER (PARTITION BY r.id ORDER BY r.rating DESC, s.created_at DESC) best,
+        ROW_NUMBER() OVER (PARTITION BY r.id ORDER BY COALESCE(r.rating, 11), s.created_at DESC) lowest
+      FROM ${rows} WHERE ${within} AND r.comment <> '') WHERE best <= 3 OR lowest <= 2 ORDER BY best`).bind(ms(from), ms(to + 1)),
+    db.prepare(`SELECT COUNT(*) n FROM submissions s WHERE ${within}`).bind(ms(from), ms(to + 1)),
+  ])).map(r => r.results);
+  return { days, tags, comments, students: students[0].n };
+}
+
 async function exportCsv(db) {
   const { results } = await db.prepare(`
-    SELECT s.created_at t, s.student, i.name about, r.rating, r.comment, '' tags FROM reviews r
+    SELECT s.created_at t, s.student, i.name about, r.rating, r.comment, r.tags FROM reviews r
       JOIN submissions s ON s.id = r.submission_id LEFT JOIN instructors i ON i.id = r.instructor_id
     UNION ALL
     SELECT s.created_at, s.student, 'Office', o.rating, o.comment, o.tags FROM office o JOIN submissions s ON s.id = o.submission_id
@@ -210,9 +238,9 @@ async function saveLook(db, b) {
     jobs.push(put(db, 'color', b.color || ''));
   }
   if (b.words) jobs.push(put(db, 'words', JSON.stringify(Object.fromEntries(['en', 'ml'].map(l => [l, Object.fromEntries(WORDS.map(w => [w, text(b.words[l]?.[w], 160)]).filter(x => x[1]))])))));
-  if (Array.isArray(b.tags)) {
-    const tags = [...new Set(b.tags.map(t => text(t, 40)).filter(Boolean))].slice(0, 12);
-    jobs.push(tags.length ? put(db, 'tags', JSON.stringify(tags)) : db.prepare(`DELETE FROM settings WHERE key = 'tags'`));
+  for (const key of ['tags', 'skills']) if (Array.isArray(b[key])) {
+    const list = [...new Set(b[key].map(t => text(t, 40)).filter(Boolean))].slice(0, 12);
+    jobs.push(list.length ? put(db, key, JSON.stringify(list)) : db.prepare(`DELETE FROM settings WHERE key = ?`).bind(key));
   }
   for (const key of PICTURES) if (key in b) {
     const p = b[key] && picture(b[key]);
@@ -265,7 +293,7 @@ async function api(req, env, ctx) {
 
   if (at === 'GET /start') {
     const { results } = await db.prepare(`${PEOPLE} WHERE active = 1 ORDER BY sort, name`).all();
-    return json({ school: s.school, people: results.map(person), tags: tagsOf(s), look: await look(db, s) });
+    return json({ school: s.school, people: results.map(person), tags: tagsOf(s), skills: skillsOf(s), look: await look(db, s) });
   }
   if (at === 'POST /feedback') {
     await limit(db, req, s, 'feedback', 40, 60); // generous: a whole class may share one Wi-Fi
@@ -289,7 +317,8 @@ async function api(req, env, ctx) {
   if (!path.startsWith('/owner/')) throw new Fail(404, 'Not found.');
   if (!(await signedIn(req, s))) throw new Fail(401, 'Please sign in again.');
 
-  if (at === 'GET /owner/data') return json({ ...await dashboard(db, s), tags: tagsOf(s), look: await look(db, s) });
+  if (at === 'GET /owner/period') return json(await periodStats(db, url.searchParams));
+  if (at === 'GET /owner/data') return json({ ...await dashboard(db, s), tags: tagsOf(s), skills: skillsOf(s), look: await look(db, s) });
   if (at === 'GET /owner/export.csv') return exportCsv(db);
   if (at === 'POST /owner/people') { await savePerson(db, null, body); return json({ ok: true }, 201); }
   const one = /^(PUT|DELETE) \/owner\/(people|feedback)\/([\w-]+)$/.exec(at);
