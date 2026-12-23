@@ -28,8 +28,8 @@ const STARTERS = [
 ];
 const TAGS = ['Smooth scheduling', 'Friendly staff', 'Quick documentation', 'Clear information', 'Helpful support', 'Clean office'];
 
-// What the owner can restyle: words in two languages, highlights, a colour and three pictures.
-const WORDS = ['title', 'intro', 'thanks', 'done'], PICTURES = ['photo', 'soft', 'logo'];
+// What the owner can restyle: words in two languages, highlights, a colour and two pictures.
+const WORDS = ['title', 'intro', 'thanks', 'done'], PICTURES = ['photo', 'logo'];
 const parse = (v, fallback) => { try { return JSON.parse(v) ?? fallback; } catch { return fallback; } };
 const tagsOf = s => parse(s.tags, TAGS);
 async function look(db, s) {
@@ -108,8 +108,9 @@ async function limit(db, req, s, what, max, minutes) {
   if (row.results[0].n > max) throw new Fail(429, 'Too many attempts. Please wait a few minutes and try again.');
 }
 
-const person = r => ({ id: r.id, name: r.name, category: r.category, role: r.role, active: !!r.active, photo: r.photo_v ? `/api/photo/${r.id}?v=${r.photo_v}` : '' });
-const PEOPLE = `SELECT id, name, category, role, active, photo_v FROM instructors`;
+const person = r => ({ id: r.id, name: r.name, category: r.category, role: r.role, active: !!r.active, cut: !!r.cut, photo: r.photo_v ? `/api/photo/${r.id}?v=${r.photo_v}` : '' });
+// A cut-out (PNG or WebP) is recognised by its first byte; a JPEG starts with FF.
+const PEOPLE = `SELECT id, name, category, role, active, photo_v, COALESCE(hex(substr(photo, 1, 1)), 'FF') <> 'FF' AS cut FROM instructors`;
 
 function rating(v) {
   if (v === null || v === undefined) return null;
@@ -248,10 +249,11 @@ async function api(req, env, ctx) {
   if (photo) {
     const r = await db.prepare(`SELECT photo FROM instructors WHERE id = ?`).bind(photo[1]).first();
     if (!r?.photo) throw new Fail(404, 'No photo.');
-    return new Response(new Uint8Array(r.photo), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });
+    const bytes = new Uint8Array(r.photo), type = { 0x89: 'image/png', 0x52: 'image/webp' }[bytes[0]] || 'image/jpeg';
+    return new Response(bytes, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });
   }
 
-  const image = /^GET \/image\/(photo|soft|logo)$/.exec(at);
+  const image = /^GET \/image\/(photo|logo)$/.exec(at);
   if (image) {
     const r = await db.prepare(`SELECT type, data FROM images WHERE key = ?`).bind(image[1]).first();
     if (!r) throw new Fail(404, 'No image.');

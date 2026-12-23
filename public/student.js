@@ -1,21 +1,21 @@
-// The student's side: choose instructors, rate each one, rate the office, send.
+// The student's side: tap a card, rate in the pop-up, then check and send.
 // The address bar holds the current step, so the phone's Back button works.
 const TEXT = {
   en: {
     name: 'Your name (optional)', start: 'Start', owner: 'Owner sign in',
-    who: 'Who trained you?', whoHint: 'Choose everyone you want to rate.', car: 'Car', bike: 'Two-wheeler', empty: 'No instructors listed here yet.', rateN: n => `Rate ${n} instructor${n > 1 ? 's' : ''}`, onlyOffice: 'Only rate the office',
+    who: 'Who trained you?', whoHint: 'Tap a card to rate that person.', car: 'Car', bike: 'Two-wheeler', empty: 'No instructors listed here yet.',
     words: ['', 'Very poor', 'Poor', 'Weak', 'Below average', 'Average', 'Fair', 'Good', 'Very good', 'Excellent', 'Outstanding'], turn: 'Turn the dial or tap a number', rating: 'Rating from 1 to 10',
-    comments: 'Your comments', commentHint: 'What went well? What could be better?', of: (n, all) => `${n} of ${all}`, next: 'Continue', skip: 'Skip', back: 'Back', step: n => `Step ${n} of 4`,
-    office: 'And our office?', officeHint: 'Licence papers, test dates and help from the staff.', well: 'What went well?', officeComment: 'Anything you want the owner to know', officeName: 'Office',
+    comments: 'Your comments', commentHint: 'What went well? What could be better?', back: 'Back', all: 'All', tap: 'Tap to rate', rated: 'Rated', close: 'Close', ok: 'Done', review: n => `Review and send (${n})`, first: 'Tap a card to rate',
+    office: 'Our office', officeHint: 'Licence papers, test dates and help from the staff.', well: 'What went well?', officeComment: 'Anything you want the owner to know',
     ready: 'Ready to send?', from: n => `From ${n}`, noName: 'a student (no name)', nothing: 'Nothing to send yet', nothingHint: 'Go back and add a rating or a comment.', edit: 'Edit', send: 'Send feedback', sending: 'Sending…',
     finish: 'Finish', failed: "We couldn't open the form", again: 'Try again',
   },
   ml: {
     name: 'നിങ്ങളുടെ പേര് (വേണമെങ്കിൽ)', start: 'തുടങ്ങാം', owner: 'Owner sign in',
-    who: 'ആരാണ് പഠിപ്പിച്ചത്?', whoHint: 'റേറ്റ് ചെയ്യേണ്ട എല്ലാവരെയും തിരഞ്ഞെടുക്കൂ.', car: 'കാർ', bike: 'ടൂവീലർ', empty: 'ഇവിടെ ഇപ്പോൾ ആരുമില്ല.', rateN: n => `${n} പേരെ റേറ്റ് ചെയ്യാം`, onlyOffice: 'ഓഫീസ് മാത്രം റേറ്റ് ചെയ്യാം',
+    who: 'ആരാണ് പഠിപ്പിച്ചത്?', whoHint: 'റേറ്റ് ചെയ്യാൻ ആളുടെ കാർഡിൽ തൊടൂ.', car: 'കാർ', bike: 'ടൂവീലർ', empty: 'ഇവിടെ ഇപ്പോൾ ആരുമില്ല.',
     words: ['', 'വളരെ മോശം', 'മോശം', 'തൃപ്തിയില്ല', 'ശരാശരിയിലും താഴെ', 'ശരാശരി', 'കുഴപ്പമില്ല', 'നല്ലത്', 'വളരെ നല്ലത്', 'ഉഗ്രൻ', 'അടിപൊളി!'], turn: 'മീറ്റർ തിരിക്കൂ, അല്ലെങ്കിൽ നമ്പർ തൊടൂ', rating: '1 മുതൽ 10 വരെ റേറ്റിംഗ്',
-    comments: 'നിങ്ങളുടെ അഭിപ്രായം', commentHint: 'എന്താണ് ഇഷ്ടപ്പെട്ടത്? എന്താണ് മെച്ചപ്പെടുത്തേണ്ടത്?', of: (n, all) => `${all}-ൽ ${n}`, next: 'തുടരാം', skip: 'ഒഴിവാക്കാം', back: 'പിന്നോട്ട്', step: n => `4-ൽ ${n}-ാം ഘട്ടം`,
-    office: 'ഓഫീസ് എങ്ങനെയുണ്ടായിരുന്നു?', officeHint: 'ലൈസൻസ് പേപ്പറുകൾ, ടെസ്റ്റ് തീയതി, സ്റ്റാഫിന്റെ സഹായം.', well: 'എന്തൊക്കെ നന്നായി?', officeComment: 'ഉടമയോട് പറയാനുള്ളത് എഴുതാം', officeName: 'ഓഫീസ്',
+    comments: 'നിങ്ങളുടെ അഭിപ്രായം', commentHint: 'എന്താണ് ഇഷ്ടപ്പെട്ടത്? എന്താണ് മെച്ചപ്പെടുത്തേണ്ടത്?', back: 'പിന്നോട്ട്', all: 'എല്ലാം', tap: 'റേറ്റ് ചെയ്യാം', rated: 'റേറ്റ് ചെയ്തു', close: 'അടയ്ക്കാം', ok: 'ശരി', review: n => `നോക്കി അയക്കാം (${n})`, first: 'കാർഡിൽ തൊടൂ',
+    office: 'ഞങ്ങളുടെ ഓഫീസ്', officeHint: 'ലൈസൻസ് പേപ്പറുകൾ, ടെസ്റ്റ് തീയതി, സ്റ്റാഫിന്റെ സഹായം.', well: 'എന്തൊക്കെ നന്നായി?', officeComment: 'ഉടമയോട് പറയാനുള്ളത് എഴുതാം',
     ready: 'അയക്കട്ടെ?', from: n => `അയക്കുന്നത്: ${n}`, noName: 'പേര് ചേർത്തിട്ടില്ല', nothing: 'അയക്കാൻ ഒന്നുമില്ല', nothingHint: 'പിന്നോട്ട് പോയി റേറ്റിംഗോ അഭിപ്രായമോ ചേർക്കൂ.', edit: 'മാറ്റാം', send: 'ഫീഡ്ബാക്ക് അയക്കാം', sending: 'അയക്കുന്നു…',
     finish: 'കഴിഞ്ഞു', failed: 'ഫോം തുറക്കാനായില്ല', again: 'വീണ്ടും ശ്രമിക്കാം',
     // Words that arrive from the server in English.
@@ -24,19 +24,20 @@ const TEXT = {
 };
 const KEY = 'alfa-draft-2';
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
-const blank = () => ({ name: '', picked: [], reviews: {}, office: { rating: null, tags: [], comment: '' } });
+const blank = () => ({ name: '', reviews: {}, office: { rating: null, tags: [], comment: '' } });
 let lang = store('alfa-lang') || (navigator.language.startsWith('ml') ? 'ml' : 'en'), T = TEXT[lang] || TEXT.en;
-let info, tab = '4W', sent = false, draft = blank();
+let info, tab = '', sent = false, draft = blank();
 try { draft = { ...draft, ...JSON.parse(store(KEY)) }; } catch {}
 const save = () => store(KEY, JSON.stringify(draft));
 const go = step => { location.hash = step; };
-const people = () => draft.picked.map(id => info.people.find(p => p.id === id)).filter(Boolean);
 const given = r => !!r && !!(r.rating || r.comment?.trim() || r.tags?.length);
+// Everyone who has been rated, in the order of the list; the office comes last.
+const rated = () => info.people.filter(p => given(draft.reviews[p.id]));
+const OFFICE = () => ({ id: 'office', office: true, name: T.office, role: T.officeHint });
 const word = k => esc(info.look?.words?.[lang]?.[k] || WORDS[lang][k]);
 const local = s => esc(T[s] || s);
 
-const bar = (back, label, extra = '') => `<div class="bar glass">${back ? `<a class="btn round" href="#${back}" aria-label="${T.back}">${icon('back')}</a>` : ''}<button class="btn go" id="next" ${extra}>${label}</button></div>`;
-const dots = n => `<div class="dots" role="img" aria-label="${T.step(n)}">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
+const bar = (back, label, extra = '') => `<div class="bar glass"><a class="btn round" href="#${back}" aria-label="${T.back}">${icon('back')}</a><button class="btn go" id="next" ${extra}>${label}</button></div>`;
 
 // The speedometer: 41 marks over 220 degrees, running red, amber, green.
 const MARKS = 40, FROM = 160, SWEEP = 220;
@@ -48,19 +49,17 @@ function rater(r) {
     const f = i / MARKS, big = i % 4 === 0, [x1, y1] = at(f, big ? 114 : 120), [x2, y2] = at(f, 136);
     return `<line class="${big ? 'big' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="--c:${shade(f)};transition-delay:${i * 7}ms"/>`;
   }).join('');
-  return `<div class="dial" id="dial"><svg viewBox="0 0 300 210" aria-hidden="true">${marks}<g class="needle"><path d="M145.500 62L150 40l4.500 22z" fill="#fff"/></g></svg><output id="value"></output></div>
+  return `<div class="dial" id="dial"><svg viewBox="0 0 300 210" aria-hidden="true">${marks}<g class="needle"><path d="M145.500 62L150 40l4.500 22z" fill="currentColor"/></g></svg><output id="value"></output></div>
     <div class="nums" role="radiogroup" aria-label="${T.rating}">${T.words.slice(1).map((w, i) => `<button role="radio" aria-label="${i + 1}, ${w}" data-rate="${i + 1}">${i + 1}</button>`).join('')}</div>`;
 }
 function wireRater(r) {
   const dial = $('dial'), marks = dial.querySelectorAll('line'), needle = dial.querySelector('.needle');
-  const label = () => { $('next').innerHTML = (given(r) ? T.next : T.skip) + icon('next'); };
   const draw = () => {
     const v = r.rating || 0;
     marks.forEach((m, i) => m.classList.toggle('on', v > 0 && i <= v * MARKS / 10));
     needle.style.transform = `rotate(${FROM - 270 + SWEEP * v / 10}deg)`;
-    $('value').innerHTML = v ? `<b class="pop">${v}</b><span style="color:${shade(v / 10)}">${T.words[v]}</span>` : `<span class="soft">${T.turn}</span>`;
+    $('value').innerHTML = v ? `<b class="pop">${v}</b><span class="verdict" style="background:${shade(v / 10)}">${T.words[v]}</span>` : `<span class="soft">${T.turn}</span>`;
     document.querySelectorAll('[data-rate]').forEach(b => b.setAttribute('aria-checked', v === +b.dataset.rate));
-    label();
   };
   const set = v => { if (v === r.rating) return; r.rating = v; save(); draw(); try { navigator.vibrate?.(12); } catch {} };
   document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => set(r.rating === +b.dataset.rate ? null : +b.dataset.rate));
@@ -72,9 +71,8 @@ function wireRater(r) {
   };
   dial.onpointerdown = e => { dial.setPointerCapture(e.pointerId); turn(e); };
   dial.onpointermove = e => { if (dial.hasPointerCapture(e.pointerId)) turn(e); };
-  $('comment').oninput = e => { r.comment = e.target.value; save(); label(); };
+  $('comment').oninput = e => { r.comment = e.target.value; save(); };
   draw();
-  return label;
 }
 
 function confetti() {
@@ -109,55 +107,29 @@ const screens = {
     $('lang').onclick = () => { lang = lang === 'ml' ? 'en' : 'ml'; T = TEXT[lang]; store('alfa-lang', lang); show(); };
   },
   who() {
-    const list = info.people.filter(p => p.category === tab);
-    $('app').innerHTML = `${dots(1)}<section class="box glass"><div><h2>${T.who}</h2><p class="soft">${T.whoHint}</p></div>
-      <div class="seg"><button data-tab="4W" aria-pressed="${tab === '4W'}">${T.car}</button><button data-tab="2W" aria-pressed="${tab === '2W'}">${T.bike}</button></div>
-      <div class="people">${list.map(p => `<button class="who" data-id="${esc(p.id)}" aria-pressed="${draft.picked.includes(p.id)}"><span class="tick">${icon('tick')}</span>${face(p)}<b>${esc(p.name)}</b><small>${local(p.role)}</small></button>`).join('') || `<p class="soft">${T.empty}</p>`}</div></section>
-      ${bar('home', '')}`;
-    const label = () => { const n = people().length; $('next').innerHTML = (n ? T.rateN(n) : T.onlyOffice) + icon('next'); };
+    const n = rated().length + given(draft.office), list = info.people.filter(p => !tab || p.category === tab);
+    const chips = (r, kind) => `${kind ? `<i>${kind}</i>` : ''}${given(r) ? `<i class="yes">${r.rating ? `${T.rated} ${r.rating}` : T.rated}</i>` : `<i class="tap">${T.tap}</i>`}`;
+    $('app').innerHTML = `<header class="head"><h2>${T.who}</h2><p class="soft">${T.whoHint}</p></header>
+      <div class="seg">${[['', T.all], ['4W', T.car], ['2W', T.bike]].map(([k, l]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
+      <div class="cards">${list.map(p => card({ ...p, role: T[p.role] || p.role }, chips(draft.reviews[p.id], p.category === '2W' ? T.bike : T.car), `data-open="${esc(p.id)}"`)).join('') || `<p class="soft">${T.empty}</p>`}${card(OFFICE(), chips(draft.office), 'data-open="office"')}</div>
+      ${bar('home', n ? T.review(n) + icon('next') : T.first, n ? '' : 'disabled')}`;
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; screens.who(); });
-    document.querySelectorAll('[data-id]').forEach(b => b.onclick = () => {
-      const id = b.dataset.id, on = !draft.picked.includes(id);
-      draft.picked = on ? [...draft.picked, id] : draft.picked.filter(x => x !== id);
-      b.setAttribute('aria-pressed', on); save(); label();
-    });
-    $('next').onclick = () => go(people().length ? 'rate-1' : 'office');
-    label();
-  },
-  rate(n) {
-    const all = people(), p = all[n - 1];
-    if (!p) return go('who');
-    const r = draft.reviews[p.id] ??= { rating: null, comment: '' };
-    $('app').innerHTML = `${dots(2)}<section class="box glass"><div class="row">${face(p, true)}<div class="grow"><h2>${esc(p.name)}</h2><small>${local(p.role)}${all.length > 1 ? `, ${T.of(n, all.length)}` : ''}</small></div></div>
-      ${rater(r)}<label class="f">${T.comments}<textarea id="comment" maxlength="1000" placeholder="${T.commentHint}">${esc(r.comment)}</textarea></label></section>${bar(n > 1 ? `rate-${n - 1}` : 'who', '')}`;
-    wireRater(r);
-    $('next').onclick = () => go(n < all.length ? `rate-${n + 1}` : 'office');
-  },
-  office() {
-    const o = draft.office;
-    $('app').innerHTML = `${dots(3)}<section class="box glass"><div><h2>${T.office}</h2><p class="soft">${T.officeHint}</p></div>
-      ${rater(o)}<div role="group" aria-label="${T.well}"><b>${T.well}</b><div class="chips" style="margin-top:8px">${info.tags.map(t => `<button data-tag="${esc(t)}" aria-pressed="${o.tags.includes(t)}">${local(t)}</button>`).join('')}</div></div>
-      <label class="f">${T.comments}<textarea id="comment" maxlength="1000" placeholder="${T.officeComment}">${esc(o.comment)}</textarea></label></section>${bar(people().length ? `rate-${people().length}` : 'who', '')}`;
-    const label = wireRater(o);
-    document.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => {
-      const t = b.dataset.tag, on = !o.tags.includes(t);
-      o.tags = on ? [...o.tags, t] : o.tags.filter(x => x !== t);
-      b.setAttribute('aria-pressed', on); save(); label();
-    });
+    document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { stepped = true; go('rate-' + b.dataset.open); });
     $('next').onclick = () => go('check');
   },
   check() {
-    const rows = people().map((p, i) => [p, draft.reviews[p.id], `rate-${i + 1}`]).filter(x => given(x[1]));
-    if (given(draft.office)) rows.push([{ name: T.officeName }, draft.office, 'office']);
-    $('app').innerHTML = `${dots(4)}<section class="box glass"><div><h2>${rows.length ? T.ready : T.nothing}</h2><p class="soft">${rows.length ? T.from(esc(draft.name.trim() || T.noName)) : T.nothingHint}</p></div>
-      <div class="list">${rows.map(([p, r, step]) => `<div><div class="row">${face(p, true)}<h3 class="grow">${esc(p.name)}</h3><span class="score ${r.rating ? '' : 'none'}"${r.rating ? ` style="background:${shade(r.rating / 10)};color:#1c1206"` : ''}>${r.rating || '–'}</span><a class="link" href="#${step}" aria-label="${T.edit}: ${esc(p.name)}">${T.edit}</a></div>
+    const rows = rated().map(p => [p, draft.reviews[p.id]]);
+    if (given(draft.office)) rows.push([OFFICE(), draft.office]);
+    $('app').innerHTML = `<header class="head"><h2>${rows.length ? T.ready : T.nothing}</h2><p class="soft">${rows.length ? T.from(esc(draft.name.trim() || T.noName)) : T.nothingHint}</p></header>
+      <section class="box glass"><div class="list">${rows.map(([p, r]) => `<div><div class="row"><span class="pose s">${portrait(p)}</span><h3 class="grow">${esc(p.name)}</h3><span class="score ${r.rating ? '' : 'none'}"${r.rating ? ` style="background:${shade(r.rating / 10)};color:#1c1206"` : ''}>${r.rating || '–'}</span><a class="link" href="#rate-${esc(p.id)}" aria-label="${T.edit}: ${esc(p.name)}">${T.edit}</a></div>
         ${r.tags?.length ? `<p class="soft" style="margin-top:8px">${r.tags.map(local).join(', ')}</p>` : ''}${r.comment.trim() ? `<p class="quote" style="margin-top:8px">${esc(r.comment.trim())}</p>` : ''}</div>`).join('')}</div></section>
-      ${bar('office', T.send, rows.length ? '' : 'disabled')}`;
+      ${bar('who', T.send, rows.length ? '' : 'disabled')}`;
+    document.querySelectorAll('.list .link').forEach(a => a.onclick = () => { stepped = true; });
     $('next').onclick = async e => {
       const b = e.currentTarget;
       b.disabled = true; b.textContent = T.sending;
       try {
-        await api('/feedback', 'POST', { student: draft.name, reviews: people().map(p => ({ id: p.id, ...draft.reviews[p.id] })).filter(given), office: given(draft.office) ? draft.office : null });
+        await api('/feedback', 'POST', { student: draft.name, reviews: rated().map(p => ({ id: p.id, ...draft.reviews[p.id] })), office: given(draft.office) ? draft.office : null });
         draft = blank(); sent = true; save();
         location.replace('#done');
       } catch (err) { toast(err.message); b.disabled = false; b.textContent = T.send; }
@@ -170,14 +142,55 @@ const screens = {
   },
 };
 
+// The rating pop-up. It has its own address (#rate-name), so the phone's Back button closes it.
+// Everything typed is kept as it is typed; Done only closes the pop-up.
+let base = '', stepped = false;
+function openSheet(p, r) {
+  const d = document.createElement('dialog');
+  d.className = 'sheet glass'; d.id = 'sheet';
+  d.setAttribute('aria-labelledby', 'sheet-name');
+  d.innerHTML = `<header class="sheet-top"><span class="pose">${portrait(p)}</span><div class="grow"><h2 id="sheet-name">${esc(p.name)}</h2><p class="soft">${local(p.role)}</p></div><button class="btn round x" aria-label="${T.close}">${icon('close')}</button></header>
+    <div class="box">${rater(r)}${p.office ? `<div role="group" aria-label="${T.well}"><b>${T.well}</b><div class="chips" style="margin-top:8px">${info.tags.map(t => `<button data-tag="${esc(t)}" aria-pressed="${r.tags.includes(t)}">${local(t)}</button>`).join('')}</div></div>` : ''}
+    <label class="f">${T.comments}<textarea id="comment" rows="3" maxlength="1000" placeholder="${p.office ? T.officeComment : T.commentHint}">${esc(r.comment)}</textarea></label><button class="btn go ok">${T.ok}</button></div>`;
+  d.dataset.id = p.id;
+  document.body.append(d);
+  wireRater(r);
+  d.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => {
+    const t = b.dataset.tag, on = !r.tags.includes(t);
+    r.tags = on ? [...r.tags, t] : r.tags.filter(x => x !== t);
+    b.setAttribute('aria-pressed', on); save();
+  });
+  d.querySelector('.x').onclick = d.querySelector('.ok').onclick = () => d.close();
+  d.onclick = e => { if (e.target === d) d.close(); };
+  d.onclose = () => {
+    if (!location.hash.startsWith('#rate-')) return;
+    if (stepped) history.back(); else location.replace('#' + base);
+  };
+  d.showModal();
+  d.querySelector('.ok').focus({ preventScroll: true, focusVisible: false });
+  d.scrollTop = 0;
+}
+
 function show() {
-  let [name, n] = (location.hash.slice(1) || 'home').split('-');
-  if (!Object.hasOwn(screens, name)) name = 'home';
-  if (name !== 'done') sent = false;
+  let [, name, id] = /^#?([a-z]*)-?(.*)$/.exec(location.hash) || [];
+  const old = $('sheet'), person = name === 'rate' && (id === 'office' ? OFFICE() : info.people.find(p => p.id === id));
   document.documentElement.lang = lang;
+  if (person) {
+    if (!base || base === 'home') { base = 'who'; view(false); screens.who(); }
+    old?.remove();
+    return openSheet(person, person.office ? draft.office : draft.reviews[person.id] ??= { rating: null, comment: '' });
+  }
+  if (!Object.hasOwn(screens, name)) name = name === 'rate' ? 'who' : 'home';
+  if (name !== 'done') sent = false;
+  const back = old && name === base; // returning from the pop-up: same place, no entrance animation
+  $('app').classList.toggle('still', !!back);
+  const y = scrollY;
+  base = name; stepped = false;
   view(name === 'home' || name === 'done');
-  screens[name](+n || 1);
-  scrollTo(0, 0);
+  screens[name]();
+  if (old) { old.close(); old.remove(); }
+  scrollTo(0, back ? y : 0);
+  if (back) document.querySelector(`[data-open="${CSS.escape(old.dataset.id)}"]`)?.focus({ preventScroll: true, focusVisible: false });
 }
 async function start() {
   try { info = await api('/start'); applyLook(info.look); document.title = info.school; }

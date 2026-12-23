@@ -42,6 +42,7 @@ In Cloudflare, open the D1 database, then **Console**, and run `DELETE FROM sett
 | `public/admin.html`, `owner.js` | Owner page |
 | `public/style.css`, `road*.webp` | The design and its background photograph (AI-generated) |
 | `public/anek-*.woff2` | Anek Malayalam typeface (SIL Open Font License, see `FONT-LICENSE.txt`) |
+| `public/cutout.js`, `public/cutout/` | Removes the background from instructor photos in the owner's browser (MediaPipe, Apache 2.0) |
 | `wrangler.jsonc` | Cloudflare settings |
 
 Run it on a computer with `npm install` and `npm run dev`.

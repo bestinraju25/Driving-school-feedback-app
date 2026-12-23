@@ -2,14 +2,25 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const ICONS = {
-  back: 'M15 5l-7 7 7 7', next: 'M5 12h14M13 6l6 6-6 6', tick: 'M5 12.5l4.5 4.5L19 7.5', plus: 'M12 5v14M5 12h14',
+  close: 'M6 6l12 12M18 6L6 18', back: 'M15 5l-7 7 7 7', next: 'M5 12h14M13 6l6 6-6 6', tick: 'M5 12.5l4.5 4.5L19 7.5', plus: 'M12 5v14M5 12h14',
   home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', chat: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-5 4v-4a1 1 0 0 1-1-1z',
   team: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.500-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3 2.800 3 5.500',  brush: 'M14.500 4.500l5 5L10 19H5v-5zM12 7l5 5', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
 };
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
-const face = (p, small) => p.photo ? `<img class="face${small ? ' s' : ''}" src="${esc(p.photo)}" alt="">` : `<span class="face${small ? ' s' : ''}" aria-hidden="true">${esc([...p.name][0] || '?')}</span>`;
-// "open" pages show the photograph; the others blur it behind the glass.
-const view = open => { document.body.dataset.view = open ? 'open' : ''; $('app').classList.toggle('open', open); };
+// The large portrait on a card: a cut-out, a plain photo, or a drawn figure when there is none.
+const FIGURES = {
+  person: '<circle cx="60" cy="44" r="23"/><path d="M8 120c2-32 21-46 52-46s50 14 52 46z"/>',
+  office: '<path d="M18 120V34l42-20v106zM64 120V52l38 12v56z"/><path class="hole" d="M29 48h9v11h-9zM45 42h8v13h-8zM29 71h9v11h-9zM45 68h8v12h-8zM29 94h9v11h-9zM45 93h8v12h-8zM75 72h7v10h-7zM88 76h6v9h-6zM75 94h7v26h-7z"/>',
+};
+const portrait = p => p.photo ? `<img class="portrait${p.cut ? '' : ' framed'}" src="${esc(p.photo)}" alt="">` : `<svg class="portrait" viewBox="0 0 120 120" aria-hidden="true">${FIGURES[p.office ? 'office' : 'person']}</svg>`;
+const card = (p, chips, attrs, foot = '') => `<button class="card glass" ${attrs}><span class="pose">${portrait(p)}</span><span class="about"><span class="pills">${chips}</span><b>${esc(p.name)}</b><small>${esc(p.role)}</small>${foot}</span></button>`;
+
+// "open" pages show the photograph; the others are light and plain.
+const view = open => {
+  document.body.dataset.view = open ? 'open' : '';
+  $('app').classList.toggle('open', open);
+  document.querySelector('meta[name=theme-color]').content = open ? '#0f2a3a' : '#f1f0ec';
+};
 let logo = '';
 const brand = school => `<div class="brand glass">${logo ? `<img class="logo" src="${esc(logo)}" alt="">` : '<span class="plate" aria-hidden="true">L</span>'}<span>${esc(school)}</span></div>`;
 
@@ -23,7 +34,6 @@ function applyLook(l = {}) {
   const css = document.documentElement.style, own = !!l.photo;
   const url = u => `url("${new URL(u, document.baseURI).href}")`;
   css.setProperty('--photo', url(l.photo || 'road.webp'));
-  css.setProperty('--soft-photo', url(l.soft || 'road-soft.webp'));
   css.setProperty('--dim', own ? .3 : 0);
   document.documentElement.classList.toggle('own', own);
   if (l.color) css.setProperty('--go', l.color); else css.removeProperty('--go');
