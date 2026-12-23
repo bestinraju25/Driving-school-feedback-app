@@ -15,6 +15,7 @@ const SCHEMA = [
      PRIMARY KEY (submission_id, instructor_id))`,
   `CREATE TABLE IF NOT EXISTS office (
      submission_id TEXT PRIMARY KEY, rating INTEGER, tags TEXT NOT NULL, comment TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS images (key TEXT PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL, v INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS hits (key TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS submissions_time ON submissions (created_at)`,
 ];
@@ -26,6 +27,15 @@ const STARTERS = [
   ['two-wheeler-2', 'Two-wheeler coach 2', '2W', 'Two-wheeler instructor'],
 ];
 const TAGS = ['Smooth scheduling', 'Friendly staff', 'Quick documentation', 'Clear information', 'Helpful support', 'Clean office'];
+
+// What the owner can restyle: words in two languages, highlights, a colour and three pictures.
+const WORDS = ['title', 'intro', 'thanks', 'done'], PICTURES = ['photo', 'soft', 'logo'];
+const parse = (v, fallback) => { try { return JSON.parse(v) ?? fallback; } catch { return fallback; } };
+const tagsOf = s => parse(s.tags, TAGS);
+async function look(db, s) {
+  const { results } = await db.prepare(`SELECT key, v FROM images`).all();
+  return { color: s.color || '', words: parse(s.words, {}), ...Object.fromEntries(results.map(r => [r.key, `/api/image/${r.key}?v=${r.v}`])) };
+}
 
 class Fail extends Error { constructor(status, message) { super(message); this.status = status; } }
 const json = (data, status = 200, headers = {}) =>
@@ -117,7 +127,7 @@ async function submit(db, body, s, ctx) {
   const reviews = [...seen.values()];
   let office = null;
   if (body.office) {
-    const o = { rating: rating(body.office.rating), comment: text(body.office.comment, 1000), tags: TAGS.filter(t => body.office.tags?.includes?.(t)) };
+    const o = { rating: rating(body.office.rating), comment: text(body.office.comment, 1000), tags: tagsOf(s).filter(t => body.office.tags?.includes?.(t)) };
     if (o.rating || o.comment || o.tags.length) office = o;
   }
   if (!reviews.length && !office) throw new Fail(400, 'Add a rating or a comment first.');
@@ -184,10 +194,31 @@ async function exportCsv(db) {
   return new Response(csv, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="alfa-feedback.csv"', 'Cache-Control': 'no-store' } });
 }
 
-function photoBytes(dataUrl) {
-  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+function picture(dataUrl) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!m) throw new Fail(400, 'That photo could not be read.');
-  return Uint8Array.from(atob(m[1]), c => c.charCodeAt(0));
+  return { type: m[1], data: Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)) };
+}
+
+// Saves only the parts that were sent. An empty picture goes back to the original one.
+async function saveLook(db, b) {
+  const jobs = [];
+  if ('school' in b) jobs.push(put(db, 'school', text(b.school, 60) || 'ALFA Driving School'));
+  if ('color' in b) {
+    if (b.color && !/^#[0-9a-f]{6}$/.test(b.color)) throw new Fail(400, 'Choose one of the colours.');
+    jobs.push(put(db, 'color', b.color || ''));
+  }
+  if (b.words) jobs.push(put(db, 'words', JSON.stringify(Object.fromEntries(['en', 'ml'].map(l => [l, Object.fromEntries(WORDS.map(w => [w, text(b.words[l]?.[w], 160)]).filter(x => x[1]))])))));
+  if (Array.isArray(b.tags)) {
+    const tags = [...new Set(b.tags.map(t => text(t, 40)).filter(Boolean))].slice(0, 12);
+    jobs.push(tags.length ? put(db, 'tags', JSON.stringify(tags)) : db.prepare(`DELETE FROM settings WHERE key = 'tags'`));
+  }
+  for (const key of PICTURES) if (key in b) {
+    const p = b[key] && picture(b[key]);
+    jobs.push(p ? db.prepare(`INSERT INTO images VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET type = excluded.type, data = excluded.data, v = excluded.v`).bind(key, p.type, p.data, Date.now())
+      : db.prepare(`DELETE FROM images WHERE key = ?`).bind(key));
+  }
+  if (jobs.length) await db.batch(jobs);
 }
 
 async function savePerson(db, id, b) {
@@ -195,7 +226,7 @@ async function savePerson(db, id, b) {
   if (!name) throw new Fail(400, 'Enter a name.');
   const category = b.category === '2W' ? '2W' : '4W';
   const role = text(b.role, 60) || (category === '2W' ? 'Two-wheeler instructor' : 'Car instructor');
-  const photo = b.photo ? photoBytes(b.photo) : null;
+  const photo = b.photo ? picture(b.photo).data : null;
   const active = b.active === false ? 0 : 1;
   if (id) {
     const r = await db.prepare(`UPDATE instructors SET name = ?, category = ?, role = ?, active = ? WHERE id = ?`).bind(name, category, role, active, id).run();
@@ -210,7 +241,7 @@ async function savePerson(db, id, b) {
 async function api(req, env, ctx) {
   const url = new URL(req.url), path = url.pathname.slice(4), at = `${req.method} ${path}`, db = env.DB;
   if (req.method !== 'GET' && req.headers.get('Origin') !== url.origin) throw new Fail(403, 'Request refused.');
-  if (Number(req.headers.get('Content-Length')) > 9e5) throw new Fail(413, 'That is too large.');
+  if (Number(req.headers.get('Content-Length')) > 15e5) throw new Fail(413, 'That is too large.');
   await prepare(db);
 
   const photo = /^GET \/photo\/([\w-]+)$/.exec(at);
@@ -220,19 +251,26 @@ async function api(req, env, ctx) {
     return new Response(new Uint8Array(r.photo), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });
   }
 
+  const image = /^GET \/image\/(photo|soft|logo)$/.exec(at);
+  if (image) {
+    const r = await db.prepare(`SELECT type, data FROM images WHERE key = ?`).bind(image[1]).first();
+    if (!r) throw new Fail(404, 'No image.');
+    return new Response(new Uint8Array(r.data), { headers: { 'Content-Type': r.type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });
+  }
+
   const s = await settings(db);
   const body = req.method === 'GET' ? {} : (await req.json().catch(() => null)) || {};
 
   if (at === 'GET /start') {
     const { results } = await db.prepare(`${PEOPLE} WHERE active = 1 ORDER BY sort, name`).all();
-    return json({ school: s.school, people: results.map(person), tags: TAGS });
+    return json({ school: s.school, people: results.map(person), tags: tagsOf(s), look: await look(db, s) });
   }
   if (at === 'POST /feedback') {
     await limit(db, req, s, 'feedback', 40, 60); // generous: a whole class may share one Wi-Fi
     await submit(db, body, s, ctx);
     return json({ ok: true }, 201);
   }
-  if (at === 'GET /owner/state') return json({ school: s.school, setup: !s.password, signedIn: await signedIn(req, s) });
+  if (at === 'GET /owner/state') return json({ school: s.school, look: await look(db, s), setup: !s.password, signedIn: await signedIn(req, s) });
   if (at === 'POST /owner/setup') {
     const hash = await hashKey(body.key, random(16));
     const r = await db.prepare(`INSERT OR IGNORE INTO settings VALUES ('password', ?)`).bind(hash).run();
@@ -249,7 +287,7 @@ async function api(req, env, ctx) {
   if (!path.startsWith('/owner/')) throw new Fail(404, 'Not found.');
   if (!(await signedIn(req, s))) throw new Fail(401, 'Please sign in again.');
 
-  if (at === 'GET /owner/data') return json(await dashboard(db, s));
+  if (at === 'GET /owner/data') return json({ ...await dashboard(db, s), tags: tagsOf(s), look: await look(db, s) });
   if (at === 'GET /owner/export.csv') return exportCsv(db);
   if (at === 'POST /owner/people') { await savePerson(db, null, body); return json({ ok: true }, 201); }
   const one = /^(PUT|DELETE) \/owner\/(people|feedback)\/([\w-]+)$/.exec(at);
@@ -258,10 +296,7 @@ async function api(req, env, ctx) {
     await db.batch([['submissions', 'id'], ['reviews', 'submission_id'], ['office', 'submission_id']].map(([t, c]) => db.prepare(`DELETE FROM ${t} WHERE ${c} = ?`).bind(one[3])));
     return json({ ok: true });
   }
-  if (at === 'POST /owner/school') {
-    await put(db, 'school', text(body.school, 60) || 'ALFA Driving School').run();
-    return json({ ok: true });
-  }
+  if (at === 'POST /owner/look') { await saveLook(db, body); return json({ ok: true }); }
   if (at === 'POST /owner/password') {
     await limit(db, req, s, 'login', 8, 15);
     if (!(await checkKey(body.old, s.password))) throw new Fail(400, 'The current password is wrong.');

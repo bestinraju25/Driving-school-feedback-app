@@ -2,22 +2,22 @@
 // The address bar holds the current step, so the phone's Back button works.
 const TEXT = {
   en: {
-    title: 'How was your drive with us?', intro: 'One minute. Honest words. Only the owner sees them.', name: 'Your name (optional)', start: 'Start', owner: 'Owner sign in',
+    name: 'Your name (optional)', start: 'Start', owner: 'Owner sign in',
     who: 'Who trained you?', whoHint: 'Choose everyone you want to rate.', car: 'Car', bike: 'Two-wheeler', empty: 'No instructors listed here yet.', rateN: n => `Rate ${n} instructor${n > 1 ? 's' : ''}`, onlyOffice: 'Only rate the office',
     words: ['', 'Very poor', 'Poor', 'Weak', 'Below average', 'Average', 'Fair', 'Good', 'Very good', 'Excellent', 'Outstanding'], turn: 'Turn the dial or tap a number', rating: 'Rating from 1 to 10',
     comments: 'Your comments', commentHint: 'What went well? What could be better?', of: (n, all) => `${n} of ${all}`, next: 'Continue', skip: 'Skip', back: 'Back', step: n => `Step ${n} of 4`,
     office: 'And our office?', officeHint: 'Licence papers, test dates and help from the staff.', well: 'What went well?', officeComment: 'Anything you want the owner to know', officeName: 'Office',
     ready: 'Ready to send?', from: n => `From ${n}`, noName: 'a student (no name)', nothing: 'Nothing to send yet', nothingHint: 'Go back and add a rating or a comment.', edit: 'Edit', send: 'Send feedback', sending: 'Sending…',
-    thanks: 'Thank you!', done: 'Your feedback has reached the owner. Drive safely.', finish: 'Finish', failed: "We couldn't open the form", again: 'Try again',
+    finish: 'Finish', failed: "We couldn't open the form", again: 'Try again',
   },
   ml: {
-    title: 'നിങ്ങളുടെ ഡ്രൈവിംഗ് പഠനം എങ്ങനെ?', intro: 'ഒരു മിനിറ്റ് മതി. ഉള്ളത് തുറന്നു പറയാം, ഉടമ മാത്രമേ കാണൂ.', name: 'നിങ്ങളുടെ പേര് (വേണമെങ്കിൽ)', start: 'തുടങ്ങാം', owner: 'Owner sign in',
+    name: 'നിങ്ങളുടെ പേര് (വേണമെങ്കിൽ)', start: 'തുടങ്ങാം', owner: 'Owner sign in',
     who: 'ആരാണ് പഠിപ്പിച്ചത്?', whoHint: 'റേറ്റ് ചെയ്യേണ്ട എല്ലാവരെയും തിരഞ്ഞെടുക്കൂ.', car: 'കാർ', bike: 'ടൂവീലർ', empty: 'ഇവിടെ ഇപ്പോൾ ആരുമില്ല.', rateN: n => `${n} പേരെ റേറ്റ് ചെയ്യാം`, onlyOffice: 'ഓഫീസ് മാത്രം റേറ്റ് ചെയ്യാം',
     words: ['', 'വളരെ മോശം', 'മോശം', 'തൃപ്തിയില്ല', 'ശരാശരിയിലും താഴെ', 'ശരാശരി', 'കുഴപ്പമില്ല', 'നല്ലത്', 'വളരെ നല്ലത്', 'ഉഗ്രൻ', 'അടിപൊളി!'], turn: 'മീറ്റർ തിരിക്കൂ, അല്ലെങ്കിൽ നമ്പർ തൊടൂ', rating: '1 മുതൽ 10 വരെ റേറ്റിംഗ്',
     comments: 'നിങ്ങളുടെ അഭിപ്രായം', commentHint: 'എന്താണ് ഇഷ്ടപ്പെട്ടത്? എന്താണ് മെച്ചപ്പെടുത്തേണ്ടത്?', of: (n, all) => `${all}-ൽ ${n}`, next: 'തുടരാം', skip: 'ഒഴിവാക്കാം', back: 'പിന്നോട്ട്', step: n => `4-ൽ ${n}-ാം ഘട്ടം`,
     office: 'ഓഫീസ് എങ്ങനെയുണ്ടായിരുന്നു?', officeHint: 'ലൈസൻസ് പേപ്പറുകൾ, ടെസ്റ്റ് തീയതി, സ്റ്റാഫിന്റെ സഹായം.', well: 'എന്തൊക്കെ നന്നായി?', officeComment: 'ഉടമയോട് പറയാനുള്ളത് എഴുതാം', officeName: 'ഓഫീസ്',
     ready: 'അയക്കട്ടെ?', from: n => `അയക്കുന്നത്: ${n}`, noName: 'പേര് ചേർത്തിട്ടില്ല', nothing: 'അയക്കാൻ ഒന്നുമില്ല', nothingHint: 'പിന്നോട്ട് പോയി റേറ്റിംഗോ അഭിപ്രായമോ ചേർക്കൂ.', edit: 'മാറ്റാം', send: 'ഫീഡ്ബാക്ക് അയക്കാം', sending: 'അയക്കുന്നു…',
-    thanks: 'നന്ദി!', done: 'നിങ്ങളുടെ ഫീഡ്ബാക്ക് ഉടമയ്ക്ക് കിട്ടി. സുരക്ഷിതമായി ഓടിക്കൂ.', finish: 'കഴിഞ്ഞു', failed: 'ഫോം തുറക്കാനായില്ല', again: 'വീണ്ടും ശ്രമിക്കാം',
+    finish: 'കഴിഞ്ഞു', failed: 'ഫോം തുറക്കാനായില്ല', again: 'വീണ്ടും ശ്രമിക്കാം',
     // Words that arrive from the server in English.
     'Car instructor': 'കാർ പരിശീലകൻ', 'Two-wheeler instructor': 'ടൂവീലർ പരിശീലകൻ', 'Smooth scheduling': 'സമയക്രമം', 'Friendly staff': 'സ്റ്റാഫിന്റെ പെരുമാറ്റം', 'Quick documentation': 'വേഗത്തിലുള്ള പേപ്പർവർക്ക്', 'Clear information': 'വ്യക്തമായ വിവരങ്ങൾ', 'Helpful support': 'സഹായം', 'Clean office': 'വൃത്തിയുള്ള ഓഫീസ്',
   },
@@ -32,6 +32,7 @@ const save = () => store(KEY, JSON.stringify(draft));
 const go = step => { location.hash = step; };
 const people = () => draft.picked.map(id => info.people.find(p => p.id === id)).filter(Boolean);
 const given = r => !!r && !!(r.rating || r.comment?.trim() || r.tags?.length);
+const word = k => esc(info.look?.words?.[lang]?.[k] || WORDS[lang][k]);
 const local = s => esc(T[s] || s);
 
 const bar = (back, label, extra = '') => `<div class="bar glass">${back ? `<a class="btn round" href="#${back}" aria-label="${T.back}">${icon('back')}</a>` : ''}<button class="btn go" id="next" ${extra}>${label}</button></div>`;
@@ -100,7 +101,7 @@ function confetti() {
 const screens = {
   home() {
     $('app').innerHTML = `<div class="top">${brand(info.school)}<button class="btn sm glass" id="lang" lang="${lang === 'ml' ? 'en' : 'ml'}">${lang === 'ml' ? 'English' : 'മലയാളം'}</button></div>
-      <header class="hero"><h1>${T.title}</h1><p>${T.intro}</p></header>
+      <header class="hero"><h1>${word('title')}</h1><p>${word('intro')}</p></header>
       <section class="box glass"><label class="f">${T.name}<input id="name" maxlength="80" autocomplete="name" value="${esc(draft.name)}"></label>
         <button class="btn go" id="next">${T.start} ${icon('next')}</button><a class="link" style="justify-self:center;margin:-8px 0 -12px" href="admin.html">${T.owner}</a></section>`;
     $('name').oninput = e => { draft.name = e.target.value; save(); };
@@ -164,7 +165,7 @@ const screens = {
   },
   done() {
     if (!sent) return location.replace('#home');
-    $('app').innerHTML = `${brand(info.school)}<header class="hero"><h1>${T.thanks}</h1><p>${T.done}</p></header><a class="btn go" href="#home">${T.finish}</a>`;
+    $('app').innerHTML = `${brand(info.school)}<header class="hero"><h1>${word('thanks')}</h1><p>${word('done')}</p></header><a class="btn go foot" href="#home">${T.finish}</a>`;
     confetti();
   },
 };
@@ -179,8 +180,9 @@ function show() {
   scrollTo(0, 0);
 }
 async function start() {
-  try { info = await api('/start'); }
+  try { info = await api('/start'); applyLook(info.look); document.title = info.school; }
   catch (e) {
+    applyLook(); view(false);
     $('app').innerHTML = `<section class="box glass"><h2>${T.failed}</h2><p>${esc(e.message)}</p><button class="btn go" id="next">${T.again}</button></section>`;
     $('next').onclick = start;
     return;

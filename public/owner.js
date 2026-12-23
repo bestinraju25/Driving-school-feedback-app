@@ -1,6 +1,8 @@
 // The owner's side: results, comments, instructors, settings.
-const TABS = [['home', 'Results', 'home'], ['chat', 'Feedback', 'chat'], ['team', 'Instructors', 'team'], ['gear', 'Settings', 'gear']];
+const TABS = [['home', 'Results', 'home'], ['chat', 'Feedback', 'chat'], ['team', 'Team', 'team'], ['look', 'Design', 'brush'], ['gear', 'Settings', 'gear']];
 let data, tab = 'home', filter = '', find = '';
+const FIELDS = { title: 'Heading', intro: 'Line under the heading', thanks: 'Thank-you heading', done: 'Thank-you line' };
+const COLORS = [['', 'Amber'], ['#7fe0b0', 'Green'], ['#8fc9ff', 'Blue'], ['#ff9c8a', 'Coral'], ['#d9b8ff', 'Violet'], ['#f2f2ee', 'White']];
 const one = v => v === null || v === undefined ? '–' : (Math.round(v * 10) / 10).toString();
 const score = v => `<span class="score ${v ? (v < 5 ? 'low' : '') : 'none'}">${one(v)}</span>`;
 const when = t => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
@@ -26,7 +28,7 @@ function onSubmit(form, work) {
 function gate(state) {
   const setup = state.setup;
   view(true);
-  $('app').innerHTML = `${brand(state.school)}<span></span><form class="box glass"><div><h2>${setup ? 'Create the owner password' : 'Owner sign in'}</h2>
+  $('app').innerHTML = `${brand(state.school)}<span></span><form class="box glass" style="align-self:center"><div><h2>${setup ? 'Create the owner password' : 'Owner sign in'}</h2>
     ${setup ? '<p class="soft">This is the first visit. Choose a password only you know.</p>' : ''}</div>
     <input name="username" value="owner" autocomplete="username" hidden>
     <label class="f">Password<input name="p" type="password" required minlength="${setup ? 10 : 1}" autocomplete="${setup ? 'new' : 'current'}-password"></label>
@@ -52,9 +54,19 @@ const views = {
   team() {
     return `<button class="btn go" data-edit="">${icon('plus')}Add instructor</button><section class="box glass"><div class="list">${data.people.map(p => `<div class="row">${face(p, true)}<div class="grow"><b>${esc(p.name)}</b><br><small>${esc(p.role)}${p.active ? '' : ', hidden'}</small></div><button class="btn sm" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">Edit</button></div>`).join('')}</div></section>`;
   },
+  look() {
+    const l = data.look, w = (lang, k) => `<input name="${lang}-${k}" maxlength="160" lang="${lang}" aria-label="${FIELDS[k]}, ${lang === 'ml' ? 'Malayalam' : 'English'}" placeholder="${esc(WORDS[lang][k])}" value="${esc(l.words?.[lang]?.[k])}">`;
+    return `<a class="btn glass" href="./" target="_blank" rel="noopener">Open the student page</a>
+      <form class="box glass" id="name"><h3>Name and logo</h3><label class="f">School name<input name="school" maxlength="60" required value="${esc(data.school)}"></label>
+        <label class="f">Logo<input name="logo" type="file" accept="image/*"></label>${l.logo ? '<label class="check"><input type="checkbox" name="nologo">Remove my logo</label>' : ''}<button class="btn go">Save</button></form>
+      <form class="box glass" id="photo"><div><h3>Background photo</h3><p class="soft">A tall photo works best. It is darkened a little so the words stay readable.</p></div>
+        <input name="photo" type="file" accept="image/*" aria-label="Background photo" required><button class="btn go">Use this photo</button>${l.photo ? '<button type="button" class="btn" id="original">Go back to the original photo</button>' : ''}</form>
+      <section class="box glass"><h3>Colour</h3><div class="swatches">${COLORS.map(([c, n]) => `<button style="background:${c || '#ffc56b'}" data-color="${c}" aria-label="${n}" aria-pressed="${(l.color || '') === c}">${icon('tick')}</button>`).join('')}</div></section>
+      <form class="box glass" id="words"><div><h3>Words</h3><p class="soft">Leave a box empty to keep the words shown in it.</p></div>${Object.entries(FIELDS).map(([k, label]) => `<div class="f"><b>${label}</b>${w('en', k)}${w('ml', k)}</div>`).join('')}<button class="btn go">Save words</button></form>
+      <form class="box glass" id="tags"><div><h3>Office highlights</h3><p class="soft">What students can tick about the office. One on each line, up to 12.</p></div><textarea name="tags" aria-label="Office highlights" rows="7">${esc(data.tags.join('\n'))}</textarea><button class="btn go">Save highlights</button></form>`;
+  },
   gear() {
-    return `<form class="box glass" id="school"><h3>School name</h3><input name="school" aria-label="School name" maxlength="60" required value="${esc(data.school)}"><button class="btn go">Save name</button></form>
-      ${data.telegram ? `<section class="box glass"><h3>Telegram alerts are on</h3><p class="soft">Each new feedback is sent to your Telegram.</p><button class="btn red" id="tgoff">Turn off</button></section>`
+    return `${data.telegram ? `<section class="box glass"><h3>Telegram alerts are on</h3><p class="soft">Each new feedback is sent to your Telegram.</p><button class="btn red" id="tgoff">Turn off</button></section>`
         : `<form class="box glass" id="tg"><h3>Telegram alerts (optional)</h3><p class="soft">In Telegram, open @BotFather and send /newbot. Send "hi" to your new bot, then paste its token here.</p><input name="token" aria-label="Bot token" autocomplete="off" required placeholder="Bot token"><button class="btn go">Connect</button></form>`}
       <form class="box glass" id="pass"><h3>Change password</h3><input name="username" value="owner" autocomplete="username" hidden><label class="f">Current password<input name="old" type="password" required autocomplete="current-password"></label><label class="f">New password (10 characters or more)<input name="p" type="password" required minlength="10" autocomplete="new-password"></label><button class="btn go">Change password</button></form>
       <button class="btn glass" id="out">Sign out</button>`;
@@ -96,16 +108,33 @@ function edit(id) {
   });
   d.showModal();
 }
+async function readImage(file) {
+  try { return await createImageBitmap(file); } catch { throw new Error('That photo could not be read. Try a JPG or PNG.'); }
+}
+function draw(img, w, h, sx = 0, sy = 0, sw = img.width, sh = img.height) {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = w; c.height = h;
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+  return c;
+}
 // Crops to a square and shrinks, so photos stay small and load fast.
 async function shrink(file) {
-  let img;
-  try { img = await createImageBitmap(file); } catch { throw new Error('That photo could not be read. Try a JPG or PNG.'); }
-  const c = document.createElement('canvas'), n = Math.min(img.width, img.height);
-  c.width = c.height = 400;
-  const x = c.getContext('2d');
-  x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 400);
-  x.drawImage(img, (img.width - n) / 2, (img.height - n) / 4, n, n, 0, 0, 400, 400);
-  return c.toDataURL('image/jpeg', 0.85);
+  const img = await readImage(file), n = Math.min(img.width, img.height);
+  return draw(img, 400, 400, (img.width - n) / 2, (img.height - n) / 4, n, n).toDataURL('image/jpeg', .85);
+}
+async function backdrop(file) {
+  const img = await readImage(file), k = Math.min(1, 1920 / Math.max(img.width, img.height)), ratio = img.height / img.width;
+  const big = draw(img, Math.round(img.width * k), Math.round(img.height * k));
+  let photo, q = .82;
+  do { photo = big.toDataURL('image/jpeg', q); q -= .12; } while (photo.length > 9e5 && q > .3);
+  // Shrinking to a few pixels and back is a blur that works in every browser.
+  const tiny = draw(draw(big, 96, Math.round(96 * ratio)), 12, Math.max(2, Math.round(12 * ratio)));
+  return { photo, soft: draw(tiny, 200, Math.round(200 * ratio)).toDataURL('image/jpeg', .8) };
+}
+async function shrinkLogo(file) {
+  const img = await readImage(file), k = Math.min(1, 320 / Math.max(img.width, img.height));
+  return draw(img, Math.round(img.width * k), Math.round(img.height * k)).toDataURL('image/png');
 }
 
 function show() {
@@ -119,18 +148,26 @@ function show() {
     if (window.demoApi) $('csv').onclick = e => { e.preventDefault(); toast('The download works in the real app.'); };
     found();
   }
+  const after = async m => { await load(); toast(m); };
+  if (tab === 'look') {
+    const put = async (b, m = 'Saved') => { await api('/owner/look', 'POST', b); await after(m); };
+    onSubmit($('name'), async f => put({ school: f.get('school'), ...(f.has('nologo') ? { logo: '' } : f.get('logo').size ? { logo: await shrinkLogo(f.get('logo')) } : {}) }));
+    onSubmit($('photo'), async f => put(await backdrop(f.get('photo')), 'New background is live'));
+    onSubmit($('words'), async f => put({ words: Object.fromEntries(['en', 'ml'].map(l => [l, Object.fromEntries(Object.keys(FIELDS).map(k => [k, f.get(`${l}-${k}`)]))])) }));
+    onSubmit($('tags'), async f => put({ tags: f.get('tags').split('\n') }));
+    if ($('original')) $('original').onclick = () => put({ photo: '', soft: '' }).catch(e => toast(e.message));
+    document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => put({ color: b.dataset.color }).catch(e => toast(e.message)));
+  }
   if (tab === 'gear') {
-    const after = async m => { await load(); toast(m); };
-    onSubmit($('school'), async f => { await api('/owner/school', 'POST', { school: f.get('school') }); await after('Saved'); });
     onSubmit($('pass'), async f => { await api('/owner/password', 'POST', { old: await stretch(f.get('old')), key: await stretch(f.get('p')) }); await after('Password changed'); });
     if ($('tg')) onSubmit($('tg'), async f => { await api('/owner/telegram', 'POST', { token: f.get('token') }); await after('Telegram connected'); });
     if ($('tgoff')) $('tgoff').onclick = async () => { try { await api('/owner/telegram', 'DELETE'); await after('Telegram alerts are off'); } catch (e) { toast(e.message); } };
     $('out').onclick = async () => { try { await api('/owner/logout', 'POST', {}); data = null; tab = 'home'; await start(); } catch (e) { toast(e.message); } };
   }
 }
-async function load() { data = await api('/owner/data'); show(); }
+async function load() { data = await api('/owner/data'); applyLook(data.look); show(); }
 async function start() {
-  try { const s = await api('/owner/state'); if (s.signedIn) await load(); else { data = null; gate(s); } }
-  catch (e) { $('app').innerHTML = `<section class="box glass"><h2>We couldn't open this page</h2><p>${esc(e.message)}</p><button class="btn go" id="again">Try again</button></section>`; $('again').onclick = start; }
+  try { const s = await api('/owner/state'); applyLook(s.look); if (s.signedIn) await load(); else { data = null; gate(s); } }
+  catch (e) { applyLook(); view(false); $('app').innerHTML = `<section class="box glass"><h2>We couldn't open this page</h2><p>${esc(e.message)}</p><button class="btn go" id="again">Try again</button></section>`; $('again').onclick = start; }
 }
 start();

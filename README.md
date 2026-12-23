@@ -28,6 +28,10 @@ Runs on the Cloudflare free plan: one Worker and one D1 database. No Supabase, n
 3. After the first deploy, open **Settings → Bindings → Add → D1 database**. Variable name: `DB`. Database: the one the first app already uses.
 4. Redeploy. Both addresses now show the same app and the same feedback.
 
+## Changing the design
+
+Sign in at `/admin` and open **Design**: school name, logo, background photo, colour, the words students see (English and Malayalam) and the office highlights. Changes appear at once; nothing needs to be deployed.
+
 ## Forgotten password
 
 In Cloudflare, open the D1 database, then **Console**, and run `DELETE FROM settings WHERE key = 'password'`. Open `/admin` at once and create a new one. Feedback is not affected.
