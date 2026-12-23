@@ -22,7 +22,7 @@ const view = open => {
   document.querySelector('meta[name=theme-color]').content = open ? '#0f2a3a' : '#f1f0ec';
 };
 let logo = '';
-const brand = school => `<div class="brand glass">${logo ? `<img class="logo" src="${esc(logo)}" alt="">` : '<span class="plate" aria-hidden="true">L</span>'}<span>${esc(school)}</span></div>`;
+const brand = school => `<div class="brand${logo ? ' own-logo' : ' glass'}">${logo ? `<img class="logo" src="${esc(logo)}" alt="">` : '<span class="plate" aria-hidden="true">L</span>'}<span>${esc(school)}</span></div>`;
 
 // The words an owner can replace. Anything left empty keeps the text here.
 const WORDS = {

@@ -110,7 +110,7 @@ async function limit(db, req, s, what, max, minutes) {
 
 const person = r => ({ id: r.id, name: r.name, category: r.category, role: r.role, active: !!r.active, cut: !!r.cut, photo: r.photo_v ? `/api/photo/${r.id}?v=${r.photo_v}` : '' });
 // A cut-out (PNG or WebP) is recognised by its first byte; a JPEG starts with FF.
-const PEOPLE = `SELECT id, name, category, role, active, photo_v, COALESCE(hex(substr(photo, 1, 1)), 'FF') <> 'FF' AS cut FROM instructors`;
+const PEOPLE = `SELECT id, name, category, role, active, photo_v, photo IS NOT NULL AND hex(substr(photo, 1, 1)) <> 'FF' AS cut FROM instructors`;
 
 function rating(v) {
   if (v === null || v === undefined) return null;

@@ -87,7 +87,9 @@ dialog::backdrop{background:rgb(18 22 24/.45);backdrop-filter:blur(5px);-webkit-
 .check{display:flex;align-items:center;gap:12px;font-weight:600;min-height:48px}.check input{width:24px;height:24px;accent-color:var(--go)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(min-width:900px){html:not(.own) .bg{background-position:30% 50%}.page.open{margin-right:7vw}}
-.logo{height:44px;max-width:120px;object-fit:contain;border-radius:22px;background:#fff;padding:4px 8px}
+/* The owner's logo stands on the page by itself, so a transparent PNG shows as one. */
+.own-logo{padding:0;border-radius:0;font-size:20px;line-height:1.15;text-shadow:none}.logo{height:64px;max-width:150px;object-fit:contain;flex:none}
+.open .own-logo{text-shadow:0 1px 12px rgb(4 14 22/.7)}.open .logo{height:104px;filter:drop-shadow(0 0 1px rgb(255 255 255/.9)) drop-shadow(0 0 14px rgb(255 255 255/.28))}
 .swatches{display:flex;flex-wrap:wrap;gap:12px}.swatches button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:transparent}.swatches [aria-pressed=true]{color:#1c1408;border-radius:16px;outline:3px solid var(--ink);outline-offset:2px}
 input[type=file]{width:100%;font-size:15px}input[type=file]::file-selector-button{font:600 15px Anek,sans-serif;min-height:44px;padding:0 18px;margin-right:12px;border:0;border-radius:22px;background:var(--well);color:var(--ink)}
 nav.bar{gap:4px}
