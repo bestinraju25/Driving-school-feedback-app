@@ -23,7 +23,7 @@ const TEXT = {
     'Smooth scheduling': 'സമയക്രമം', 'Friendly staff': 'സ്റ്റാഫിന്റെ പെരുമാറ്റം', 'Quick documentation': 'വേഗത്തിലുള്ള പേപ്പർവർക്ക്', 'Clear information': 'വ്യക്തമായ വിവരങ്ങൾ', 'Helpful support': 'സഹായം', 'Clean office': 'വൃത്തിയുള്ള ഓഫീസ്',
   },
 };
-const KEY = 'alfa-draft-2';
+const KEY = SLUG + '-draft-2';
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 const blank = () => ({ name: '', reviews: {}, office: { rating: null, tags: [], comment: '' } });
 let lang = store('alfa-lang') || (navigator.language.startsWith('ml') ? 'ml' : 'en'), T = TEXT[lang] || TEXT.en;
@@ -102,7 +102,7 @@ const screens = {
     $('app').innerHTML = `<div class="top">${brand(info.school)}<button class="btn sm glass" id="lang" lang="${lang === 'ml' ? 'en' : 'ml'}">${lang === 'ml' ? 'English' : 'മലയാളം'}</button></div>
       <header class="hero"><h1>${word('title')}</h1><p>${word('intro')}</p></header>
       <section class="box glass"><label class="f">${T.name}<input id="name" maxlength="80" autocomplete="name" value="${esc(draft.name)}"></label>
-        <button class="btn go" id="next">${T.start} ${icon('next')}</button><a class="link" style="justify-self:center;margin:-8px 0 -12px" href="admin.html">${T.owner}</a></section>`;
+        <button class="btn go" id="next">${T.start} ${icon('next')}</button><a class="link" style="justify-self:center;margin:-8px 0 -12px" href="${HOME}/admin">${T.owner}</a></section>`;
     $('name').oninput = e => { draft.name = e.target.value; save(); };
     $('next').onclick = () => go('who');
     $('lang').onclick = () => { lang = lang === 'ml' ? 'en' : 'ml'; T = TEXT[lang]; store('alfa-lang', lang); show(); };

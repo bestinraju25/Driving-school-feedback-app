@@ -7,7 +7,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const dayNow = () => Math.floor((Date.now() + 198e5) / 864e5);
 const dayOf = (y, m, d) => Date.UTC(y, m, d) / 864e5;
 const parts = day => { const t = new Date(day * 864e5); return [t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()]; };
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 let span = 'month', anchor = dayNow(), metric = 'rating', focus = '', comparing = false, stats = null, request = 0;
 

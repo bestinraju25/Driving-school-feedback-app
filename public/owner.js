@@ -3,40 +3,16 @@ const TABS = [['home', 'Results', 'home'], ['chat', 'Feedback', 'chat'], ['manag
 let data, tab = 'home', filter = '', find = '';
 const FIELDS = { title: 'Heading', intro: 'Line under the heading', thanks: 'Thank-you heading', done: 'Thank-you line' };
 const COLORS = [['', 'Amber'], ['#7fe0b0', 'Green'], ['#8fc9ff', 'Blue'], ['#ff9c8a', 'Coral'], ['#d9b8ff', 'Violet'], ['#cfe76a', 'Lime']];
-const one = v => v === null || v === undefined ? '–' : (Math.round(v * 10) / 10).toString();
-// One scale everywhere: a colour and a word for every rating.
-const level = v => !v ? ['none', 'No rating'] : v >= 8.5 ? ['good', 'Excellent'] : v >= 7 ? ['good', 'Good'] : v >= 5 ? ['mid', 'Average'] : ['low', 'Poor'];
-const score = v => `<span class="score ${level(v)[0]}">${one(v)}</span>`;
+
 const when = t => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 
-// Slow on purpose: it makes guessing passwords expensive. Only the result leaves the phone.
-async function stretch(password) {
-  const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('alfa-feedback-owner'), iterations: 300000 }, k, 256);
-  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
-// Runs a form's work once at a time and shows any error.
-function onSubmit(form, work) {
-  form.onsubmit = async e => {
-    e.preventDefault();
-    const b = form.querySelector('.go');
-    b.disabled = true;
-    try { await work(new FormData(form)); }
-    catch (err) { if (err.status === 401 && data) return start(); toast(err.message); }
-    finally { b.disabled = false; }
-  };
-}
-
 function gate(state) {
-  const setup = state.setup;
   view(true);
-  $('app').innerHTML = `${brand(state.school)}<span></span><form class="box glass" style="align-self:center"><div><h2>${setup ? 'Create the owner password' : 'Owner sign in'}</h2>
-    ${setup ? '<p class="soft">This is the first visit. Choose a password only you know.</p>' : ''}</div>
-    <input name="username" value="owner" autocomplete="username" hidden>
-    <label class="f">Password<input name="p" type="password" required minlength="${setup ? 10 : 1}" autocomplete="${setup ? 'new' : 'current'}-password"></label>
-    ${setup ? '<small>At least 10 characters.</small>' : ''}
-    <button class="btn go">${setup ? 'Save and open' : 'Sign in'}</button><a class="link" style="justify-self:center" href="./">Student page</a></form>`;
-  onSubmit(document.querySelector('form'), async f => { await api(setup ? '/owner/setup' : '/owner/login', 'POST', { key: await stretch(f.get('p')) }); await load(); });
+  $('app').innerHTML = `${brand(state.school)}<span></span><form class="box glass" style="align-self:center"><h2>Owner sign in</h2>
+    <input name="username" value="${esc(SLUG)}" autocomplete="username" hidden>
+    <label class="f">Password<input name="p" type="password" required autocomplete="current-password"></label>
+    <button class="btn go">Sign in</button><a class="link" style="justify-self:center" href="${HOME}">Student page</a></form>`;
+  onSubmit(document.querySelector('form'), async f => { await api('/owner/login', 'POST', { key: await stretch(f.get('p')) }); await load(); });
 }
 
 const views = {
@@ -49,8 +25,8 @@ const views = {
     const group = (title, rows) => `<section class="box glass"><h3>${title}</h3><div class="list menu">${rows.join('')}</div></section>`;
     const page = id => `<button data-go="${id}"><span>${PAGES[id][0]}<small>${PAGES[id][1]()}</small></span>${icon('forward')}</button>`;
     return group('Team', [page('team')])
-      + group('Student page', [`<button id="copy"><span>Copy the student link<small>${esc(location.host)}</small></span>${icon('forward')}</button>`, `<a href="./" target="_blank" rel="noopener"><span>Open the student page</span>${icon('forward')}</a>`, page('name'), page('photo'), page('words'), page('ticks')])
-      + group('Account', [`<a href="/api/owner/export.csv"><span>Download for Excel<small>All feedback in one file</small></span>${icon('forward')}</a>`, page('alerts'), page('pass'), `<button id="out"><span>Sign out</span>${icon('forward')}</button>`]);
+      + group('Student page', [`<button id="copy"><span>Copy the student link<small>${esc(location.host + HOME)}</small></span>${icon('forward')}</button>`, `<a href="${HOME}" target="_blank" rel="noopener"><span>Open the student page</span>${icon('forward')}</a>`, page('name'), page('photo'), page('words'), page('ticks')])
+      + group('Account', [`<a href="${apiUrl('/owner/export.csv')}"><span>Download for Excel<small>All feedback in one file</small></span>${icon('forward')}</a>`, page('alerts'), page('pass'), `<button id="out"><span>Sign out</span>${icon('forward')}</button>`]);
   },
   team() {
 const gone = data.people.filter(p => p.removed);
@@ -81,7 +57,7 @@ const gone = data.people.filter(p => p.removed);
       : `<form class="box glass" id="tg"><p>Get a Telegram message for each new feedback.</p><ol class="soft"><li>In Telegram, open @BotFather and send /newbot.</li><li>Send "hi" to your new bot.</li><li>Paste the bot's token here.</li></ol><input name="token" aria-label="Bot token" autocomplete="off" required placeholder="Bot token"><button class="btn go">Connect</button></form>`;
   },
   pass() {
-    return `<form class="box glass" id="pass"><input name="username" value="owner" autocomplete="username" hidden><label class="f">Current password<input name="old" type="password" required autocomplete="current-password"></label><label class="f">New password (10 characters or more)<input name="p" type="password" required minlength="10" autocomplete="new-password"></label><button class="btn go">Change password</button></form>`;
+    return `<form class="box glass" id="pass"><input name="username" value="${esc(SLUG)}" autocomplete="username" hidden><label class="f">Current password<input name="old" type="password" required autocomplete="current-password"></label><label class="f">New password (10 characters or more)<input name="p" type="password" required minlength="10" autocomplete="new-password"></label><button class="btn go">Change password</button></form>`;
   },
 };
 // The pages inside Manage: a title and one line on what is there.
@@ -214,7 +190,7 @@ function show() {
       found();
     },
     manage() {
-      $('copy').onclick = act(async () => { await navigator.clipboard.writeText(location.origin); toast('Student link copied'); });
+      $('copy').onclick = act(async () => { await navigator.clipboard.writeText(location.origin + HOME); toast('Student link copied'); });
       $('out').onclick = act(async () => { await api('/owner/logout', 'POST', {}); data = null; history.replaceState(null, '', '#home'); await start(); });
     },
     team() {

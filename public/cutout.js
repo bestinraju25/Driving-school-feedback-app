@@ -4,10 +4,10 @@ let engine;
 function loadEngine() {
   engine ??= new Promise((ok, no) => {
     const s = document.createElement('script');
-    s.src = 'cutout/selfie_segmentation.js';
+    s.src = '/cutout/selfie_segmentation.js';
     s.onerror = no;
     s.onload = () => {
-      const e = new SelfieSegmentation({ locateFile: f => new URL('cutout/' + f, document.baseURI).href });
+      const e = new SelfieSegmentation({ locateFile: f => location.origin + '/cutout/' + f });
       e.setOptions({ modelSelection: 0 });
       ok(e);
     };

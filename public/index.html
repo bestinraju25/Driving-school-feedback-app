@@ -3,19 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ALFA Driving School feedback</title>
-<meta name="description" content="Tell us how your driving training went. It takes a minute.">
+<title>Driving School Feedback</title>
+<meta property="og:title" content="Driving School Feedback">
+<meta name="description" content="Feedback pages for driving schools.">
 <meta name="theme-color" content="#0f2a3a">
-<link rel="icon" href="icon.svg">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" as="image" href="road.webp">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="/icon.svg">
+<link rel="preload" as="image" href="/road.webp">
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div class="bg"></div><div class="plain"></div>
-<main class="page" id="app"></main>
+<main class="page open" id="app">
+<div class="brand glass"><span class="plate" aria-hidden="true">L</span><span>Driving School Feedback</span></div>
+<header class="hero"><h1>Feedback for driving schools</h1><p>To give feedback, open the link your driving school sent you.</p></header>
+<a class="btn glass foot" href="/portal">Portal admin</a>
+</main>
 <div class="toast" id="toast" role="status"></div>
-<script src="common.js"></script>
-<script src="student.js"></script>
+<script src="/common.js"></script>
+<script src="/home.js"></script>
 </body>
 </html>

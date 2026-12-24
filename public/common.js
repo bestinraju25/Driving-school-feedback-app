@@ -1,4 +1,6 @@
-// Shared by the student and owner pages.
+// Shared by every page.
+// The school's address: "alfa" in /alfa and /alfa/admin. The portal pages do not use it.
+const SLUG = location.pathname.split('/')[1].toLowerCase(), HOME = '/' + SLUG;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const ICONS = {
@@ -38,27 +40,29 @@ const WORDS = {
 function applyLook(l = {}) {
   const css = document.documentElement.style, own = !!l.photo;
   const url = u => `url("${new URL(u, document.baseURI).href}")`;
-  css.setProperty('--photo', url(l.photo || 'road.webp'));
+  css.setProperty('--photo', url(l.photo || '/road.webp'));
   css.setProperty('--dim', own ? .3 : 0);
   document.documentElement.classList.toggle('own', own);
   if (l.color) css.setProperty('--go', l.color); else css.removeProperty('--go');
   logo = l.logo || '';
-  document.querySelector('link[rel=icon]').href = logo || 'icon.svg';
+  document.querySelector('link[rel=icon]').href = logo || '/icon.svg';
 }
 
 let toastTimer;
 function toast(message) {
-  $('toast').textContent = message;
+  const t = $('toast');
+  t.textContent = message;
+  // As a popover it is drawn above an open pop-up, which would otherwise hide it.
+  if (t.showPopover) { t.popover = 'manual'; if (t.matches(':popover-open')) t.hidePopover(); t.showPopover(); }
   $('toast').classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3500);
 }
-// window.demoApi is set only in the design preview, which has no server.
+const apiUrl = path => path.startsWith('/portal/') ? '/api' + path : `/api/s/${SLUG}${path}`;
 async function api(path, method = 'GET', body) {
-  if (window.demoApi) return window.demoApi(path, method, body);
   let r;
   try {
-    r = await fetch('/api' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+    r = await fetch(apiUrl(path), { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) });
   } catch { throw new Error('No internet connection. Please try again.'); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(d.error || 'Something went wrong. Please try again.'), { status: r.status });

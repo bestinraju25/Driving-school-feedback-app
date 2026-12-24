@@ -1,45 +1,56 @@
-# ALFA Driving School: student feedback app
+# Driving school feedback portal
 
-Students rate their instructors and the office. Only the owner sees the results.
+Students rate their instructors and the office. Each school has its own address, and only its owner sees the results. One portal admin adds and manages the schools.
 
 Runs on the Cloudflare free plan: one Worker and one D1 database. No Supabase, no Vercel, no API keys.
 
-## ഓൺലൈൻ ആക്കാൻ (ഒരു തവണ മാത്രം)
+| Address | Who uses it |
+|---|---|
+| `/alfa` | Students of the school "alfa" |
+| `/alfa/admin` | The owner of that school |
+| `/portal` | The portal admin: adds schools, sees all of them, makes a new owner password, pauses or deletes a school |
 
-1. [dash.cloudflare.com](https://dash.cloudflare.com)-ൽ free account എടുക്കുക.
-2. **Workers & Pages → Create → Import a repository** തുറന്ന് GitHub connect ചെയ്യുക.
-3. ഈ repository തിരഞ്ഞെടുക്കുക. Project name `alfa-feedback` എന്നുതന്നെ വേണം. മറ്റൊന്നും മാറ്റാതെ **Deploy** അമർത്തുക. Database തനിയെ ഉണ്ടാകും.
-4. **ഉടനെ** കിട്ടിയ link-ന്റെ അവസാനം `/admin` ചേർത്ത് തുറന്ന് owner password ഉണ്ടാക്കുക. ആദ്യം തുറക്കുന്ന ആൾക്കാണ് password ഉണ്ടാക്കാൻ കഴിയുക.
-5. **Manage → People and office**-ൽ രണ്ട് two-wheeler instructor-മാരുടെ പേരും എല്ലാവരുടെയും photo-യും ചേർക്കുക.
-6. `/admin` ഇല്ലാത്ത link വിദ്യാർത്ഥികൾക്ക് അയക്കുക.
+## പുതിയ സ്കൂൾ ചേർക്കാൻ
 
-## Deploying (English)
+1. `/portal` തുറന്ന് sign in ചെയ്യുക.
+2. **Add a school** അമർത്തി സ്കൂളിന്റെ പേര് നൽകുക. Address തനിയെ വരും, വേണമെങ്കിൽ മാറ്റാം.
+3. **Copy the message for the owner** അമർത്തി WhatsApp-ൽ owner-ക്ക് അയക്കുക. Password ഒരു തവണ മാത്രമേ കാണിക്കൂ.
+4. Staff-ന്റെ പേര്, photo, logo എന്നിവ owner page-ൽ **Manage** തുറന്ന് ചേർക്കാം.
 
-1. Create a free Cloudflare account.
-2. Open **Workers & Pages → Create → Import a repository** and connect GitHub.
-3. Pick this repository, keep the project name `alfa-feedback`, change nothing else, and deploy. The database and its tables are created automatically.
-4. Straight away, open `/admin` on the new address and create the owner password. Whoever opens it first sets the password.
-5. Every later push to the main branch redeploys the app. The saved feedback is kept.
+ആദ്യമായി `/portal` തുറക്കുമ്പോൾ ആദ്യത്തെ സ്കൂളിന്റെ owner password ചോദിക്കും. മറ്റാരും portal കൈവശപ്പെടുത്താതിരിക്കാനാണ് ഇത്.
 
-## The alfa-feedback.pages.dev address
+## Adding a school (English)
 
-A Cloudflare Pages project named `alfa-feedback` holds one small file, `pages-link/_worker.js`. It hands every request to the app through a service binding named `APP`, so both addresses always show the same version and the same feedback. It needs no update when the app changes.
+1. Open `/portal` and sign in.
+2. Press **Add a school** and type its name. The address is suggested and can be edited.
+3. Press **Copy the message for the owner** and send it. The password is shown only once.
+4. Staff, photos, logo, colours and wording are set on the school's owner page under **Manage**.
 
-## Changing the design
+The first time `/portal` is opened it asks for the owner password of the oldest school, so that nobody else can claim the portal. On a completely new database there is no school yet, so create the portal password straight after deploying.
 
-Sign in at `/admin` and open **Manage**: school name, logo, background photo, colour, the words students see (English and Malayalam) and the highlights students can tick. Changes appear at once; nothing needs to be deployed.
+## Deploying
+
+Import this repository in Cloudflare (**Workers & Pages → Create → Import a repository**), keep the project name `alfa-feedback` and change nothing else. The database and its tables are created on the first visit. Data from the earlier single-school version becomes the school `alfa`; its old `settings` and `images` tables stay in the database as a backup.
+
+## Addresses
+
+A Cloudflare Pages project holds one small file, `pages-link/_worker.js`. It hands every request to the app through a service binding named `APP`, which gives the app a short `*.pages.dev` address. Several such projects can point at the same app. On `alfa-feedback.*` the front page still opens ALFA, so links sent out before the portal existed keep working.
 
 ## Forgotten password
 
-In Cloudflare, open the D1 database, then **Console**, and run `DELETE FROM settings WHERE key = 'password'`. Open `/admin` at once and create a new one. Feedback is not affected.
+- A school owner: open the school in `/portal` and press **New owner password**.
+- The portal admin: in Cloudflare, open the D1 database, then **Console**, and run `DELETE FROM portal WHERE key = 'password'`. Open `/portal` and create a new one with the oldest school's owner password.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `src/worker.js` | Server: saves feedback, sign-in, results, Excel download, Telegram alerts |
-| `public/index.html`, `student.js` | Student page |
-| `public/admin.html`, `owner.js` | Owner page |
+| `src/worker.js` | Server: schools, feedback, sign-in, results, Excel download, Telegram alerts |
+| `public/school.html`, `student.js` | Student page |
+| `public/owner.html`, `owner.js` | Owner page |
+| `public/portal.html`, `portal.js` | Portal admin page |
+| `public/index.html`, `home.js` | Front page |
+| `public/common.js`, `staff.js` | Shared code: all pages; owner and portal pages |
 | `public/results.js` | Results: top instructor, highlights and graphs by week, month or year |
 | `public/style.css`, `road*.webp` | The design and its background photograph (AI-generated) |
 | `public/anek-*.woff2` | Anek Malayalam typeface (SIL Open Font License, see `FONT-LICENSE.txt`) |
