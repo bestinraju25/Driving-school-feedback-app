@@ -1,6 +1,6 @@
 // The owner's side: results, comments, instructors, settings.
 const TABS = [['home', 'Results', 'home'], ['chat', 'Feedback', 'chat'], ['manage', 'Manage', 'gear']];
-let data, tab = 'home', filter = '', find = '';
+let data, tab = 'home', filter = '', find = '', section = 'named', picked = false; // section: feedback with or without a name
 const FIELDS = { title: 'Heading', intro: 'Line under the heading', thanks: 'Thank-you heading', done: 'Thank-you line' };
 const COLORS = [['', 'Amber'], ['#7fe0b0', 'Green'], ['#8fc9ff', 'Blue'], ['#ff9c8a', 'Coral'], ['#d9b8ff', 'Violet'], ['#cfe76a', 'Lime']];
 
@@ -19,7 +19,7 @@ const views = {
   home: resultsShell,
   chat() {
     return `<section class="box glass tight"><select id="filter" aria-label="Show feedback about"><option value="">All feedback</option>${data.people.filter(p => !p.removed || p.count).map(p => `<option value="${esc(p.id)}" ${filter === p.id ? 'selected' : ''}>About ${esc(p.name)}</option>`).join('')}<option value="office" ${filter === 'office' ? 'selected' : ''}>About the office</option></select>
-      <input id="find" type="search" placeholder="Search" aria-label="Search names and comments" value="${esc(find)}"></section><div id="found" style="display:grid;gap:14px"></div>`;
+      <input id="find" type="search" placeholder="Search name, phone or words" aria-label="Search names, phone numbers and comments" value="${esc(find)}"></section><div id="found" style="display:grid;gap:14px"></div>`;
   },
   manage() {
     const group = (title, rows) => `<section class="box glass"><h3>${title}</h3><div class="list menu">${rows.join('')}</div></section>`;
@@ -70,14 +70,37 @@ const PAGES = {
 function found() {
   const names = new Map(data.people.map(p => [p.id, p])), q = find.toLowerCase();
   const list = data.feedback.filter(f => (!filter || (filter === 'office' ? f.office : f.reviews.some(r => r.id === filter)))
-    && (!q || [f.student, f.office?.comment, ...f.reviews.flatMap(r => [r.comment, names.get(r.id)?.name])].join('\n').toLowerCase().includes(q)));
+    && (!q || [f.student, f.phone, f.office?.comment, ...f.reviews.flatMap(r => [r.comment, names.get(r.id)?.name])].join('\n').toLowerCase().includes(q)));
+  const named = list.filter(f => f.student), lists = { named, anon: list.filter(f => !f.student) };
+  // Coming from a person whose feedback is all in the other section: open that one.
+  if (!lists[section].length && !picked) section = named.length ? 'named' : 'anon';
+  const about = f => [...f.reviews.map(r => names.get(r.id)?.name || 'Former instructor'), ...(f.office ? ['Office'] : [])].join(', ');
+  const mean = f => { const v = [...f.reviews, f.office].map(r => r?.rating).filter(Boolean); return v.length ? v.reduce((a, b) => a + b) / v.length : null; };
+  $('found').innerHTML = `<div class="seg">${[['named', 'With name'], ['anon', 'Without name']].map(([k, label]) => `<button data-section="${k}" aria-pressed="${section === k}">${label} (${lists[k].length})</button>`).join('')}</div>
+    ${lists[section].length ? `<section class="box glass"><div class="list">${lists[section].map(f => `<button class="row person" data-feedback="${esc(f.id)}"><span class="grow"><b>${esc(f.student || 'Without name')}</b><small>About ${esc(about(f))}</small><small>${when(f.at)}</small></span>${score(mean(f))}</button>`).join('')}</div></section>`
+    : `<section class="box glass"><p>${!data.feedback.length ? 'No feedback yet. Send the student link to get started.' : q || filter ? 'Nothing matches here.' : section === 'anon' ? 'No feedback without a name yet.' : 'No feedback with a name yet.'}</p></section>`}`;
+  document.querySelectorAll('[data-section]').forEach(b => b.onclick = () => { section = b.dataset.section; picked = true; found(); });
+  document.querySelectorAll('[data-feedback]').forEach(b => b.onclick = () => openFeedback(list.find(f => f.id === b.dataset.feedback), names));
+}
+// One student's whole feedback, in a pop-up.
+function openFeedback(f, names) {
   const item = (name, r) => `<div><div class="row"><b class="grow">${esc(name)}</b>${score(r.rating)}</div>${r.tags?.length ? `<p class="soft">${esc(r.tags.join(', '))}</p>` : ''}${r.comment ? `<p class="quote">${esc(r.comment)}</p>` : ''}</div>`;
-  $('found').innerHTML = list.map(f => `<article class="box glass"><div class="row"><div class="grow"><h3>${esc(f.student || 'No name given')}</h3><small>${when(f.at)}</small></div><button class="link quiet" data-del="${esc(f.id)}">Delete</button></div>
-    <div class="list">${f.reviews.map(r => item(names.get(r.id)?.name || 'Former instructor', r)).join('')}${f.office ? item('Office', f.office) : ''}</div></article>`).join('') || `<section class="box glass"><p>${data.feedback.length ? 'Nothing matches.' : 'No feedback yet. Send the student link to get started.'}</p></section>`;
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+  const d = document.createElement('dialog');
+  d.className = 'sheet glass';
+  d.setAttribute('aria-labelledby', 'feedback-name');
+  d.innerHTML = `<div class="box"><div class="row"><div class="grow"><h2 id="feedback-name">${esc(f.student || 'Without name')}</h2><small>${when(f.at)}</small></div><button class="btn round x" aria-label="Close">${icon('close')}</button></div>
+    ${f.phone ? `<a class="btn" href="tel:+91${esc(f.phone)}">Call ${esc(f.phone)}</a>` : ''}
+    <div class="list">${f.reviews.map(r => item(names.get(r.id)?.name || 'Former instructor', r)).join('')}${f.office ? item('Office', f.office) : ''}</div><button class="link quiet" data-del>Delete</button></div>`;
+  document.body.append(d);
+  d.onclose = () => d.remove();
+  d.onclick = e => { if (e.target === d) d.close(); };
+  d.querySelector('.x').onclick = () => d.close();
+  d.querySelector('[data-del]').onclick = async e => {
+    const b = e.target;
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Delete forever?'; return; }
-    try { await api('/owner/feedback/' + b.dataset.del, 'DELETE'); await load(); toast('Deleted'); } catch (e) { toast(e.message); }
-  });
+    try { await api('/owner/feedback/' + f.id, 'DELETE'); d.close(); await load(); toast('Deleted'); } catch (err) { toast(err.message); }
+  };
+  d.showModal();
 }
 
 function edit(id) {
@@ -178,13 +201,14 @@ function show() {
   const page = PAGES[tab], main = page ? 'manage' : tab;
   $('app').innerHTML = `${page ? `<header class="sub"><a class="btn round glass" href="#manage" aria-label="Back to Manage">${icon('back')}</a><h2>${page[0]}</h2></header>` : brand(data.school)}${views[tab]()}
     <nav class="bar glass" aria-label="Sections">${TABS.map(([t, label, i]) => `<button data-go="${t}" ${main === t ? 'aria-current="page"' : ''}>${icon(i)}${label}</button>`).join('')}</nav>`;
-  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (b.dataset.go === 'chat') filter = find = ''; if (b.dataset.go === tab) show(); else location.hash = b.dataset.go; });
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (b.dataset.go === 'chat') { filter = find = ''; section = 'named'; picked = false; } if (b.dataset.go === tab) show(); else location.hash = b.dataset.go; });
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => edit(b.dataset.edit));
   const after = async m => { await load(); toast(m); }, act = work => async () => { try { await work(); } catch (e) { toast(e.message); } };
   const put = async (b, m = 'Saved') => { await api('/owner/look', 'POST', b); await after(m); };
   ({
     home: loadResults,
     chat() {
+      picked = false;
       $('find').oninput = e => { find = e.target.value; found(); };
       $('filter').onchange = e => { filter = e.target.value; found(); };
       found();

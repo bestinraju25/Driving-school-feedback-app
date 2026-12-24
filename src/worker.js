@@ -16,7 +16,7 @@ const SCHEMA = [
      active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0,
      photo BLOB, photo_v INTEGER NOT NULL DEFAULT 0, school TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS submissions (
-     id TEXT PRIMARY KEY, student TEXT NOT NULL, created_at INTEGER NOT NULL, school TEXT NOT NULL)`,
+     id TEXT PRIMARY KEY, student TEXT NOT NULL, created_at INTEGER NOT NULL, school TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '')`,
   `CREATE TABLE IF NOT EXISTS reviews (
      submission_id TEXT NOT NULL, instructor_id TEXT NOT NULL, rating INTEGER, comment TEXT NOT NULL, tags TEXT NOT NULL DEFAULT '[]',
      PRIMARY KEY (submission_id, instructor_id))`,
@@ -64,7 +64,10 @@ function prepare(db) {
     await db.batch(SCHEMA.map(q => db.prepare(q)));
     // One batch is one transaction. If two copies of the server start together, the second one's fails harmlessly.
     if (old && !/\bschool\b/.test(old.sql)) await db.batch(MOVE_ALFA.map(q => db.prepare(q))).catch(e => { if (!/duplicate column/i.test(e.message)) throw e; });
+    // Databases made before students gave a phone number.
+    if (old && !/\bphone\b/.test(old.sql)) await db.prepare(`ALTER TABLE submissions ADD COLUMN phone TEXT NOT NULL DEFAULT ''`).run().catch(e => { if (!/duplicate column/i.test(e.message)) throw e; });
     await db.batch([
+      db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS submissions_phone ON submissions (school, phone) WHERE phone <> ''`), // one feedback per number
       db.prepare(`CREATE INDEX IF NOT EXISTS submissions_school ON submissions (school, created_at)`),
       db.prepare(`CREATE INDEX IF NOT EXISTS instructors_school ON instructors (school)`),
       db.prepare(`INSERT OR IGNORE INTO portal VALUES ('secret', ?)`).bind(random(32)),
@@ -146,7 +149,14 @@ function rating(v) {
   return v;
 }
 
+// Ten digits, however the number was typed: 98470 12345, 098470..., +91 98470...
+const phoneOf = v => /^(?:0|91|0091)?([6-9]\d{9})$/.exec(String(v ?? '').replace(/\D/g, ''))?.[1] || '';
+
 async function submit(db, body, s, ctx) {
+  // Either a name and a number, or neither.
+  const student = text(body.student, 80), phone = phoneOf(body.phone);
+  if (student && !phone) throw new Fail(400, 'Add your phone number, or send it without a name. If you see no box for it, reload the page.');
+  if (phone && !student) throw new Fail(400, 'Add your name.');
   const list = Array.isArray(body.reviews) ? body.reviews.slice(0, 40) : [];
   const seen = new Map();
   for (const r of list) {
@@ -165,17 +175,17 @@ async function submit(db, body, s, ctx) {
   const names = new Map(results.map(r => [r.id, r.name]));
   if (reviews.some(r => !names.has(r.id))) throw new Fail(409, 'The instructor list has changed. Please reload the page.');
 
-  const id = random(8), student = text(body.student, 80);
+  const id = random(8);
   // One batch is one transaction: feedback is saved whole or not at all.
   await db.batch([
-    db.prepare(`INSERT INTO submissions (id, student, created_at, school) VALUES (?, ?, ?, ?)`).bind(id, student, Date.now(), s.slug),
+    db.prepare(`INSERT INTO submissions (id, student, created_at, school, phone) VALUES (?, ?, ?, ?, ?)`).bind(id, student, Date.now(), s.slug, phone),
     ...reviews.map(r => db.prepare(`INSERT INTO reviews (submission_id, instructor_id, rating, comment, tags) VALUES (?, ?, ?, ?, ?)`).bind(id, r.id, r.rating, r.comment, JSON.stringify(r.tags))),
     ...(office ? [db.prepare(`INSERT INTO office VALUES (?, ?, ?, ?)`).bind(id, office.rating, JSON.stringify(office.tags), office.comment)] : []),
-  ]);
+  ]).catch(e => { throw /UNIQUE.*phone/i.test(e.message) ? new Fail(409, 'Feedback was already sent with this phone number.') : e; });
 
   if (s.tg_token && s.tg_chat) {
     const line = (name, r) => `${name}: ${r.rating ? r.rating + '/10' : 'no rating'}${r.tags.length ? '\n' + r.tags.join(', ') : ''}${r.comment ? '\n' + r.comment : ''}`;
-    const parts = [`New feedback from ${student || 'a student (no name)'}`, ...reviews.map(r => line(names.get(r.id), r))];
+    const parts = [`New feedback from ${student ? `${student}, ${phone}` : 'a student (no name)'}`, ...reviews.map(r => line(names.get(r.id), r))];
     if (office) parts.push(line('Office', office));
     ctx.waitUntil(telegram(s.tg_token, 'sendMessage', { chat_id: s.tg_chat, text: parts.join('\n\n').slice(0, 4000) }).catch(e => console.error('Telegram:', e.message)));
   }
@@ -193,10 +203,10 @@ async function dashboard(db, s) {
     db.prepare(`${PEOPLE} ORDER BY sort, name`).bind(s.slug),
     db.prepare(`SELECT r.instructor_id id, COUNT(*) n, AVG(r.rating) avg FROM reviews r JOIN submissions s ON s.id = r.submission_id WHERE s.school = ? GROUP BY 1`).bind(s.slug),
     db.prepare(`SELECT COUNT(*) total FROM submissions WHERE school = ?`).bind(s.slug),
-    db.prepare(`SELECT id, student, created_at FROM submissions WHERE school = ? ORDER BY created_at DESC LIMIT 300`).bind(s.slug),
+    db.prepare(`SELECT id, student, phone, created_at FROM submissions WHERE school = ? ORDER BY created_at DESC LIMIT 300`).bind(s.slug),
     ...['reviews', 'office'].map(t => db.prepare(`SELECT * FROM ${t} WHERE submission_id IN (SELECT id FROM submissions WHERE school = ? ORDER BY created_at DESC LIMIT 300)`).bind(s.slug)),
   ])).map(r => r.results);
-  const by = new Map(subs.map(x => [x.id, { id: x.id, student: x.student, at: x.created_at, reviews: [], office: null }]));
+  const by = new Map(subs.map(x => [x.id, { id: x.id, student: x.student, phone: x.phone, at: x.created_at, reviews: [], office: null }]));
   for (const r of revs) by.get(r.submission_id)?.reviews.push({ id: r.instructor_id, rating: r.rating, comment: r.comment, tags: parse(r.tags, []) });
   for (const o of office) { const x = by.get(o.submission_id); if (x) x.office = { rating: o.rating, comment: o.comment, tags: JSON.parse(o.tags) }; }
   const score = new Map(scores.map(x => [x.id, x]));
@@ -236,15 +246,15 @@ async function removePerson(db, s, id) {
 
 async function exportCsv(db, s) {
   const { results } = await db.prepare(`
-    SELECT s.created_at t, s.student, i.name about, r.rating, r.comment, r.tags FROM reviews r
+    SELECT s.created_at t, s.student, s.phone, i.name about, r.rating, r.comment, r.tags FROM reviews r
       JOIN submissions s ON s.id = r.submission_id LEFT JOIN instructors i ON i.id = r.instructor_id WHERE s.school = ?1
     UNION ALL
-    SELECT s.created_at, s.student, 'Office', o.rating, o.comment, o.tags FROM office o JOIN submissions s ON s.id = o.submission_id WHERE s.school = ?1
+    SELECT s.created_at, s.student, s.phone, 'Office', o.rating, o.comment, o.tags FROM office o JOIN submissions s ON s.id = o.submission_id WHERE s.school = ?1
     ORDER BY t DESC`).bind(s.slug).all();
   // A leading apostrophe stops a spreadsheet from running text that looks like a formula.
   const cell = v => `"${String(v ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
-  const rows = results.map(r => [new Date(r.t + 198e5).toISOString().slice(0, 16).replace('T', ' '), r.student, r.about, r.rating, r.comment, r.tags ? JSON.parse(r.tags).join(', ') : '']);
-  const csv = '\ufeff' + [['Date (IST)', 'Student', 'About', 'Rating', 'Comment', 'Highlights'], ...rows].map(r => r.map(cell).join(',')).join('\r\n');
+  const rows = results.map(r => [new Date(r.t + 198e5).toISOString().slice(0, 16).replace('T', ' '), r.student || 'Without name', r.phone, r.about, r.rating, r.comment, r.tags ? JSON.parse(r.tags).join(', ') : '']);
+  const csv = '\ufeff' + [['Date (IST)', 'Student', 'Phone', 'About', 'Rating', 'Comment', 'Highlights'], ...rows].map(r => r.map(cell).join(',')).join('\r\n');
   return new Response(csv, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${s.slug}-feedback.csv"`, 'Cache-Control': 'no-store' } });
 }
 

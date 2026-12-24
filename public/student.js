@@ -2,21 +2,21 @@
 // The address bar holds the current step, so the phone's Back button works.
 const TEXT = {
   en: {
-    name: 'Your name (optional)', start: 'Start', owner: 'Owner sign in',
+    name: 'Your name', phone: 'Phone number', phoneHint: 'One feedback per number. Only the school office sees your name and number.', noNameLink: 'Give feedback without my name', needName: 'Type your name, or choose the option below.', needPhone: 'Type a 10-digit mobile number.', twice: 'Feedback was already sent with this phone number.', twiceAnon: 'Feedback was already sent from this phone today.', start: 'Start', owner: 'Owner sign in',
     who: 'Who trained you?', whoHint: 'Tap a card to rate that person.', empty: 'No instructors listed here yet.',
     words: ['', 'Very poor', 'Poor', 'Weak', 'Below average', 'Average', 'Fair', 'Good', 'Very good', 'Excellent', 'Outstanding'], turn: 'Turn the dial or tap a number', rating: 'Rating from 1 to 10',
     comments: 'Your comments', commentHint: 'What went well? What could be better?', back: 'Back', all: 'All', tap: 'Tap to rate', rated: 'Rated', close: 'Close', ok: 'Done', review: n => `Review and send (${n})`, first: 'Tap a card to rate',
     office: 'Our office', officeHint: 'Licence papers, test dates and help from the staff.', well: 'What went well?', officeComment: 'Anything you want the owner to know',
-    ready: 'Ready to send?', from: n => `From ${n}`, noName: 'a student (no name)', nothing: 'Nothing to send yet', nothingHint: 'Go back and add a rating or a comment.', edit: 'Edit', send: 'Send feedback', sending: 'Sending…',
+    ready: 'Ready to send?', from: n => `From ${n}`, noName: 'a student without a name', nothing: 'Nothing to send yet', nothingHint: 'Go back and add a rating or a comment.', edit: 'Edit', send: 'Send feedback', sending: 'Sending…',
     finish: 'Finish', failed: "We couldn't open the form", again: 'Try again',
   },
   ml: {
-    name: 'നിങ്ങളുടെ പേര് (വേണമെങ്കിൽ)', start: 'തുടങ്ങാം', owner: 'Owner sign in',
+    name: 'നിങ്ങളുടെ പേര്', phone: 'ഫോൺ നമ്പർ', phoneHint: 'ഒരു നമ്പറിൽ നിന്ന് ഒരു ഫീഡ്ബാക്ക്. പേരും നമ്പറും സ്കൂൾ ഓഫീസ് മാത്രമേ കാണൂ.', noNameLink: 'പേര് പറയാതെ അയക്കാം', needName: 'പേര് എഴുതൂ, അല്ലെങ്കിൽ താഴെയുള്ള വഴി തിരഞ്ഞെടുക്കൂ.', needPhone: '10 അക്ക മൊബൈൽ നമ്പർ എഴുതൂ.', twice: 'ഈ ഫോൺ നമ്പറിൽ നിന്ന് ഫീഡ്ബാക്ക് നേരത്തെ കിട്ടിയിട്ടുണ്ട്.', twiceAnon: 'ഈ ഫോണിൽ നിന്ന് ഇന്ന് ഫീഡ്ബാക്ക് അയച്ചുകഴിഞ്ഞു.', start: 'തുടങ്ങാം', owner: 'Owner sign in',
     who: 'ആരാണ് പഠിപ്പിച്ചത്?', whoHint: 'റേറ്റ് ചെയ്യാൻ ആളുടെ കാർഡിൽ തൊടൂ.', empty: 'ഇവിടെ ഇപ്പോൾ ആരുമില്ല.',
     words: ['', 'വളരെ മോശം', 'മോശം', 'തൃപ്തിയില്ല', 'ശരാശരിയിലും താഴെ', 'ശരാശരി', 'കുഴപ്പമില്ല', 'നല്ലത്', 'വളരെ നല്ലത്', 'ഉഗ്രൻ', 'അടിപൊളി!'], turn: 'മീറ്റർ തിരിക്കൂ, അല്ലെങ്കിൽ നമ്പർ തൊടൂ', rating: '1 മുതൽ 10 വരെ റേറ്റിംഗ്',
     comments: 'നിങ്ങളുടെ അഭിപ്രായം', commentHint: 'എന്താണ് ഇഷ്ടപ്പെട്ടത്? എന്താണ് മെച്ചപ്പെടുത്തേണ്ടത്?', back: 'പിന്നോട്ട്', all: 'എല്ലാം', tap: 'റേറ്റ് ചെയ്യാം', rated: 'റേറ്റ് ചെയ്തു', close: 'അടയ്ക്കാം', ok: 'ശരി', review: n => `നോക്കി അയക്കാം (${n})`, first: 'കാർഡിൽ തൊടൂ',
     office: 'ഞങ്ങളുടെ ഓഫീസ്', officeHint: 'ലൈസൻസ് പേപ്പറുകൾ, ടെസ്റ്റ് തീയതി, സ്റ്റാഫിന്റെ സഹായം.', well: 'എന്തൊക്കെ നന്നായി?', officeComment: 'ഉടമയോട് പറയാനുള്ളത് എഴുതാം',
-    ready: 'അയക്കട്ടെ?', from: n => `അയക്കുന്നത്: ${n}`, noName: 'പേര് ചേർത്തിട്ടില്ല', nothing: 'അയക്കാൻ ഒന്നുമില്ല', nothingHint: 'പിന്നോട്ട് പോയി റേറ്റിംഗോ അഭിപ്രായമോ ചേർക്കൂ.', edit: 'മാറ്റാം', send: 'ഫീഡ്ബാക്ക് അയക്കാം', sending: 'അയക്കുന്നു…',
+    ready: 'അയക്കട്ടെ?', from: n => `അയക്കുന്നത്: ${n}`, noName: 'പേര് പറയാതെ', nothing: 'അയക്കാൻ ഒന്നുമില്ല', nothingHint: 'പിന്നോട്ട് പോയി റേറ്റിംഗോ അഭിപ്രായമോ ചേർക്കൂ.', edit: 'മാറ്റാം', send: 'ഫീഡ്ബാക്ക് അയക്കാം', sending: 'അയക്കുന്നു…',
     finish: 'കഴിഞ്ഞു', failed: 'ഫോം തുറക്കാനായില്ല', again: 'വീണ്ടും ശ്രമിക്കാം',
     // Words that arrive from the server in English.
     'Patient': 'ക്ഷമയോടെ പഠിപ്പിച്ചു', 'Explains clearly': 'വ്യക്തമായി പറഞ്ഞുതന്നു', 'Builds confidence': 'ആത്മവിശ്വാസം തന്നു', 'On time': 'കൃത്യസമയം പാലിച്ചു', 'Friendly': 'നല്ല പെരുമാറ്റം', 'Safe driving': 'സുരക്ഷിത ഡ്രൈവിംഗ്',
@@ -25,11 +25,18 @@ const TEXT = {
 };
 const KEY = SLUG + '-draft-2';
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
-const blank = () => ({ name: '', reviews: {}, office: { rating: null, tags: [], comment: '' } });
+const blank = () => ({ name: '', phone: '', anon: false, reviews: {}, office: { rating: null, tags: [], comment: '' } });
 let lang = store('alfa-lang') || (navigator.language.startsWith('ml') ? 'ml' : 'en'), T = TEXT[lang] || TEXT.en;
 let info, tab = '', sent = false, draft = blank();
 try { draft = { ...draft, ...JSON.parse(store(KEY)) }; } catch {}
 const save = () => store(KEY, JSON.stringify(draft));
+const phoneOf = v => /^(?:0|91|0091)?([6-9]\d{9})$/.exec(v.replace(/\D/g, ''))?.[1] || ''; // the server checks this too
+const ready = () => draft.anon || !!(draft.name.trim() && phoneOf(draft.phone));
+// What this phone has already sent. The server is what enforces one feedback per number; this only says so early.
+const SENT = SLUG + '-sent';
+let before = {};
+try { before = JSON.parse(store(SENT)) || {}; } catch {}
+const already = () => draft.anon ? Date.now() - (before.anon || 0) < 864e5 : !!before.phones?.includes(phoneOf(draft.phone));
 const go = step => { location.hash = step; };
 const given = r => !!r && !!(r.rating || r.comment?.trim() || r.tags?.length);
 // Everyone who has been rated, in the order of the list; the office comes last.
@@ -101,10 +108,21 @@ const screens = {
   home() {
     $('app').innerHTML = `<div class="top">${brand(info.school)}<button class="btn sm glass" id="lang" lang="${lang === 'ml' ? 'en' : 'ml'}">${lang === 'ml' ? 'English' : 'മലയാളം'}</button></div>
       <header class="hero"><h1>${word('title')}</h1><p>${word('intro')}</p></header>
-      <section class="box glass"><label class="f">${T.name}<input id="name" maxlength="80" autocomplete="name" value="${esc(draft.name)}"></label>
-        <button class="btn go" id="next">${T.start} ${icon('next')}</button><a class="link" style="justify-self:center;margin:-8px 0 -12px" href="${HOME}/admin">${T.owner}</a></section>`;
-    $('name').oninput = e => { draft.name = e.target.value; save(); };
-    $('next').onclick = () => go('who');
+      <form class="box glass" id="who-form" novalidate><label class="f">${T.name}<input id="name" maxlength="80" autocomplete="name" value="${esc(draft.name)}"></label>
+        <label class="f">${T.phone}<input id="phone" type="tel" inputmode="tel" maxlength="18" autocomplete="tel-national" aria-describedby="phone-hint" value="${esc(draft.phone)}"></label>
+        <small id="phone-hint">${T.phoneHint}</small><button class="btn go" id="next">${T.start} ${icon('next')}</button>
+        <button type="button" class="btn" id="anon">${T.noNameLink}</button></form><a class="link owner-link" href="${HOME}/admin">${T.owner}</a>`;
+    for (const k of ['name', 'phone']) $(k).oninput = e => { draft[k] = e.target.value; save(); $('phone-hint').textContent = T.phoneHint; $('phone-hint').className = ''; };
+    const refuse = (message, field) => { $('phone-hint').textContent = message; $('phone-hint').className = 'bad'; if (field) $(field).focus(); };
+    const begin = anon => {
+      draft.anon = anon; save();
+      if (!anon && !draft.name.trim()) return refuse(T.needName, 'name');
+      if (!anon && !phoneOf(draft.phone)) return refuse(T.needPhone, 'phone');
+      if (already()) return refuse(anon ? T.twiceAnon : T.twice);
+      go('who');
+    };
+    $('who-form').onsubmit = e => { e.preventDefault(); begin(false); };
+    $('anon').onclick = () => begin(true);
     $('lang').onclick = () => { lang = lang === 'ml' ? 'en' : 'ml'; T = TEXT[lang]; store('alfa-lang', lang); show(); };
   },
   who() {
@@ -123,7 +141,7 @@ const screens = {
   check() {
     const rows = rated().map(p => [p, draft.reviews[p.id]]);
     if (given(draft.office)) rows.push([OFFICE(), draft.office]);
-    $('app').innerHTML = `<header class="head"><h2>${rows.length ? T.ready : T.nothing}</h2><p class="soft">${rows.length ? T.from(esc(draft.name.trim() || T.noName)) : T.nothingHint}</p></header>
+    $('app').innerHTML = `<header class="head"><h2>${rows.length ? T.ready : T.nothing}</h2><p class="soft">${rows.length ? T.from(esc(draft.anon ? T.noName : `${draft.name.trim()}, ${phoneOf(draft.phone)}`)) : T.nothingHint}</p></header>
       <section class="box glass"><div class="list">${rows.map(([p, r]) => `<div><div class="row"><span class="pose s">${portrait(p)}</span><h3 class="grow">${esc(p.name)}</h3><span class="score ${r.rating ? '' : 'none'}"${r.rating ? ` style="background:${shade(r.rating / 10)};color:#1c1206"` : ''}>${r.rating || '–'}</span><a class="link" href="#rate-${esc(p.id)}" aria-label="${T.edit}: ${esc(p.name)}">${T.edit}</a></div>
         ${r.tags?.length ? `<p class="soft" style="margin-top:8px">${r.tags.map(local).join(', ')}</p>` : ''}${r.comment.trim() ? `<p class="quote" style="margin-top:8px">${esc(r.comment.trim())}</p>` : ''}</div>`).join('')}</div></section>
       ${bar('who', T.send, rows.length ? '' : 'disabled')}`;
@@ -132,10 +150,12 @@ const screens = {
       const b = e.currentTarget;
       b.disabled = true; b.textContent = T.sending;
       try {
-        await api('/feedback', 'POST', { student: draft.name, reviews: rated().map(p => ({ id: p.id, ...draft.reviews[p.id] })), office: given(draft.office) ? draft.office : null });
+        await api('/feedback', 'POST', { ...(draft.anon ? {} : { student: draft.name, phone: draft.phone }), reviews: rated().map(p => ({ id: p.id, ...draft.reviews[p.id] })), office: given(draft.office) ? draft.office : null });
+        before = draft.anon ? { ...before, anon: Date.now() } : { ...before, phones: [...before.phones || [], phoneOf(draft.phone)].slice(-20) };
+        store(SENT, JSON.stringify(before));
         draft = blank(); sent = true; save();
         location.replace('#done');
-      } catch (err) { toast(err.message); b.disabled = false; b.textContent = T.send; }
+      } catch (err) { toast(err.status === 409 && /phone number/.test(err.message) ? T.twice : err.message); b.disabled = false; b.textContent = T.send; }
     };
   },
   done() {
@@ -177,6 +197,7 @@ function openSheet(p, r) {
 
 function show() {
   let [, name, id] = /^#?([a-z]*)-?(.*)$/.exec(location.hash) || [];
+  if (['who', 'check', 'rate'].includes(name) && !ready()) return location.replace('#home'); // a name or the no-name choice comes first
   const old = $('sheet'), person = name === 'rate' && (id === 'office' ? OFFICE() : info.people.find(p => p.id === id));
   document.documentElement.lang = lang;
   if (person) {

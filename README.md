@@ -36,6 +36,10 @@ Every push to the main branch goes online by itself through GitHub Actions (`.gi
 
 The portal is at `https://driving-feedback.pages.dev`, so ALFA is at `/alfa` there. That address is a small Cloudflare Pages project (`pages-link/`) which hands every request to the app through a service binding named `APP`. On `alfa-feedback.*` the front page still opens ALFA, so links sent out before the portal existed keep working.
 
+## Who sends feedback
+
+A student gives a name and mobile number, or chooses to send without a name. Each number can send one feedback per school; deleting that feedback lets the number send again. Numbers are not verified by SMS. Feedback without a name stores neither name nor number, and is limited to one a day per phone browser. The owner sees both kinds in separate sections.
+
 ## Forgotten password
 
 - A school owner: open the school in `/portal` and press **New owner password**.
