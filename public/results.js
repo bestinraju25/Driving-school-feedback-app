@@ -1,5 +1,6 @@
-// The owner's Results page: who got the most reviews, what students highlighted,
-// and a line for every instructor, for one week, month or year at a time.
+// The owner's Results page, for one week, month or year at a time. In order: how it is going,
+// who got the most reviews, each instructor with their own small line, and what needs attention.
+// The graph comparing everyone stays folded until it is wanted.
 const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // Days are counted in Indian time. Day 0 was a Thursday.
@@ -8,7 +9,7 @@ const dayOf = (y, m, d) => Date.UTC(y, m, d) / 864e5;
 const parts = day => { const t = new Date(day * 864e5); return [t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()]; };
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-let span = 'month', anchor = dayNow(), metric = 'rating', focus = '', stats = null, request = 0;
+let span = 'month', anchor = dayNow(), metric = 'rating', focus = '', comparing = false, stats = null, request = 0;
 
 // The chosen period, the one before it, and the points on the rating graph.
 function period() {
@@ -41,10 +42,21 @@ function sum(id, from, to) {
 }
 function profile(p, i) {
   const r = stats.range, now = sum(p.id, r.from, r.to), old = sum(p.id, r.before, r.from - 1);
-  return { ...p, ...now, color: SERIES[i] || '#8a9196', change: now.avg !== null && old.avg !== null ? Math.round((now.avg - old.avg) * 10) / 10 : null,
+  return { ...p, ...now, color: SERIES[i] || '#8a9196', change: now.avg !== null && old.avg !== null ? now.avg - old.avg : null,
     tags: stats.tags.filter(t => t.id === p.id), comments: stats.comments.filter(c => c.id === p.id) };
 }
-const change = v => v === null ? '' : v === 0 ? '<span class="change">No change</span>' : `<span class="change ${v > 0 ? 'up' : 'down'}">${v > 0 ? '▲' : '▼'} ${one(Math.abs(v))}<span class="sr"> ${v > 0 ? 'higher' : 'lower'} than the ${span} before</span></span>`;
+// Better or lower than the period before, in words. Under 0.3 of a point is too small to mention.
+const change = v => v === null || Math.abs(v) < .3 ? '' : `<span class="change ${v > 0 ? 'up">▲ Better' : 'down">▼ Lower'}</span>`;
+// One person's ratings as a small line. With labels, each point also shows its number.
+function trend(p, W, H, labels) {
+  const v = stats.range.points.map(b => sum(p.id, b.from, b.to).avg), known = v.filter(x => x !== null);
+  if (known.length < 2) return ''; // one point is not a rise or a fall
+  // The small line fills its space, so a rise or fall is easy to see; a change under 2 points is not exaggerated further.
+  const pad = labels ? 24 : 5, mid = (Math.max(...known) + Math.min(...known)) / 2, half = Math.max(1, Math.max(...known) - mid);
+  const first = v.findIndex(x => x !== null), last = v.findLastIndex(x => x !== null);
+  const at = v.map((x, i) => x === null ? null : [pad + (W - 2 * pad) * (i - first) / (last - first), pad + (H - (labels ? 58 : 2 * pad)) * (.5 - (x - mid) / (2 * half)), x, i]).filter(Boolean);
+  return `<svg class="trend" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Ratings in order: ${known.map(one).join(', ')}"><path d="M${at.map(q => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('L')}"/>${(labels ? at : at.slice(-1)).map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="4"/>${labels ? `<text x="${q[0]}" y="${q[1] - 10}">${one(q[2])}</text><text class="soft" x="${q[0]}" y="${H - 4}">${stats.range.points[q[3]].label}</text>` : ''}`).join('')}</svg>`;
+}
 const quote = c => `<blockquote><p class="quote">${esc(c.comment)}</p><small>${esc(c.student || 'No name given')}${c.rating ? `, rated ${c.rating}` : ''}</small></blockquote>`;
 
 function resultsShell() {
@@ -85,38 +97,39 @@ function drawResults() {
     return;
   }
   const all = team.reduce((a, p) => ({ rated: a.rated + p.rated, total: a.total + p.total }), { rated: 0, total: 0 });
-  const top = team[0], best = team.filter(p => p.rated >= 3).sort((a, b) => b.avg - a.avg || b.n - a.n)[0];
-  const praise = top?.comments.find(c => (c.rating ?? 10) >= 7);
-  box.innerHTML = `${top ? `<section class="champ glass"><div class="champ-top"><span class="pose">${portrait(top)}</span><div class="about"><span class="pills"><i class="first">Most reviews ${r.current ? r.name : 'in ' + r.title}</i></span><b>${esc(top.name)}</b><p><span class="big">${top.n}</span> review${top.n === 1 ? '' : 's'}</p><p class="soft">Average ${one(top.avg)} of 10 ${change(top.change)}</p></div></div>
-      <div class="box">${top.tags.length ? `<div><h3>Students highlighted</h3><div class="pills" style="margin:10px 0 0">${top.tags.slice(0, 4).map(t => `<i class="yes">${esc(t.tag)} · ${t.n}</i>`).join('')}</div></div>` : ''}${praise ? quote(praise) : ''}<button class="btn" data-person="${esc(top.id)}">See everything about ${esc(top.name)}</button></div></section>` : ''}
-    <section class="box glass"><div class="stats"><div><span class="big">${stats.students}</span><small>Students</small></div><div><span class="big">${one(all.rated ? all.total / all.rated : null)}</span><small>Instructors, out of 10</small></div><div><span class="big">${one(office.avg)}</span><small>Office, out of 10</small></div></div></section>
-    ${team.length ? `<section class="box glass graph"><div><h3 id="graph-title"></h3><p class="soft" id="graph-note"></p></div>
+  const overall = all.rated ? all.total / all.rated : office.avg, top = team[0], list = office.n ? [...team, office] : team;
+  const names = new Map(list.map(p => [p.id, p.name])), worries = stats.comments.filter(c => c.rating && c.rating < 7 && names.has(c.id)).sort((a, b) => a.rating - b.rating).slice(0, 3);
+  const during = r.current ? r.name : 'in ' + r.title;
+  box.innerHTML = `<section class="box glass overall"><span class="score ${level(overall)[0]}">${one(overall)}</span><div><h2>${level(overall)[1]}</h2><p class="soft">${plural(stats.students, 'student')} gave feedback ${during}</p></div></section>
+    ${top ? `<button class="champ glass" data-person="${esc(top.id)}"><span class="pose">${portrait(top)}</span><span class="about"><span class="pills"><i class="first">Most reviews ${during}</i></span><b>${esc(top.name)}</b><span>${plural(top.n, 'review')}</span>${top.tags.length ? `<small>Known for: ${esc(top.tags.slice(0, 2).map(t => t.tag.toLowerCase()).join(', '))}</small>` : ''}</span></button>` : ''}
+    <section class="box glass"><div><h3>Ratings</h3><p class="soft">Tap a name to see what students said.</p></div><div class="list">${list.map(p => `<button class="row person" data-person="${esc(p.id)}"><span class="pose s">${portrait(p)}</span><span class="grow"><b>${esc(p.name)}</b><small>${plural(p.n, 'review')} ${change(p.change)}</small></span>${trend(p, 64, 36)}${score(p.avg)}</button>`).join('')}</div>
+      <p class="key"><i class="good"></i>7 and above<i class="mid"></i>5 to 7<i class="low"></i>Below 5</p></section>
+    <section class="box glass"><h3>${worries.length ? 'Needs your attention' : 'Nothing needs your attention'}</h3>${worries.length ? `<div class="list">${worries.map(c => `<div class="row worry">${score(c.rating)}<div class="grow"><b>${esc(names.get(c.id))}</b><p class="quote">${esc(c.comment)}</p><small>${esc(c.student || 'No name given')}</small></div></div>`).join('')}</div>` : `<p class="soft">No low-rated comments ${during}.</p>`}</section>
+    ${team.length > 1 ? `<details class="box glass graph" id="compare" ${comparing ? 'open' : ''}><summary><h3>Compare everyone in one graph</h3>${icon('forward')}</summary><p class="soft" id="graph-note"></p>
       <div class="seg" role="group" aria-label="Show"><button data-metric="rating">Rating</button><button data-metric="reviews">Reviews</button></div>
       <div class="plot" id="plot" tabindex="0" role="img"></div>
-      <div class="chips legend">${team.map(p => `<button data-focus="${esc(p.id)}"><i style="background:${p.color}"></i>${esc(p.name)}</button>`).join('')}</div></section>
-    <section class="box glass"><h3>All instructors</h3><div class="list">${team.map((p, i) => `<button class="row person" data-person="${esc(p.id)}"><span class="rank">${i + 1}</span><span class="pose s">${portrait(p)}</span><span class="grow"><b>${esc(p.name)}</b><small>${plural(p.n, 'review')} ${change(p.change)}</small></span>${score(p.avg)}</button>`).join('')}</div>${best && best.id !== top.id ? `<p class="soft">Highest rating: <b>${esc(best.name)}</b>, ${one(best.avg)} from ${plural(best.rated, 'rating')}.</p>` : ''}</section>` : ''}
-    ${office.n ? `<section class="box glass"><h3>Office</h3><button class="row person" data-person="office"><span class="pose s">${portrait(office)}</span><span class="grow"><b>${office.tags.length ? esc(office.tags[0].tag) : 'Office'}</b><small>${office.tags.length ? 'Highlighted most, ' : ''}${plural(office.n, 'review')} ${change(office.change)}</small></span>${score(office.avg)}</button></section>` : ''}`;
-  box.querySelectorAll('[data-person]').forEach(b => b.onclick = () => openPerson([...team, office].find(p => p.id === b.dataset.person)));
-  if (!team.length) return;
+      <div class="chips legend">${team.map(p => `<button data-focus="${esc(p.id)}"><i style="background:${p.color}"></i>${esc(p.name)}</button>`).join('')}</div></details>` : ''}`;
+  box.querySelectorAll('[data-person]').forEach(b => b.onclick = () => openPerson(list.find(p => p.id === b.dataset.person)));
+  resizer.disconnect();
+  if (!$('compare')) return;
   if (!team.some(p => p.id === focus)) focus = '';
   const graph = () => {
     box.querySelectorAll('[data-metric]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.metric === metric); b.onclick = () => { metric = b.dataset.metric; graph(); }; });
     box.querySelectorAll('[data-focus]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.focus === focus); b.onclick = () => { focus = focus === b.dataset.focus ? '' : b.dataset.focus; graph(); }; });
-    drawGraph(team);
+    if (comparing) drawGraph(team);
   };
-  graph();
-  resizer.disconnect();
-  resizer.observe($('plot'));
   lastTeam = team;
+  graph();
+  $('compare').ontoggle = () => { comparing = $('compare').open; graph(); };
+  resizer.observe($('plot'));
 }
 let lastTeam = [], lastWidth = 0;
-const resizer = new ResizeObserver(([e]) => { if ($('plot') && Math.abs(e.contentRect.width - lastWidth) > 1) drawGraph(lastTeam); });
+const resizer = new ResizeObserver(([e]) => { if ($('plot') && e.contentRect.width && Math.abs(e.contentRect.width - lastWidth) > 1) drawGraph(lastTeam); });
 
 // Rating: the average at each point, so lines rise and fall. Reviews: a running total, like runs in a match.
 function drawGraph(team) {
   const plot = $('plot'), r = stats.range, W = lastWidth = plot.clientWidth, H = 250, L = 26, R = 44, T = 14, B = 30, counting = metric === 'reviews';
-  $('graph-title').textContent = counting ? 'Reviews adding up' : 'Ratings, up and down';
-  $('graph-note').textContent = counting ? 'Running total for each instructor. Touch the graph to see the numbers.' : `Average rating ${{ week: 'each day', month: 'each week of the month', year: 'each month' }[span]}. Touch the graph to see the numbers.`;
+  $('graph-note').textContent = counting ? 'Reviews adding up, like runs in a match. Touch the graph to see the numbers.' : 'Ratings going up and down. Touch the graph to see the numbers.';
   const last = Math.min(r.to, dayNow());
   const xs = counting ? Array.from({ length: last - r.from + 1 }, (_, i) => ({ from: r.from, to: r.from + i, at: r.from + i })) : r.points;
   const room = counting ? r.to - r.from : r.slots.length - 1, X = i => L + 8 + (W - L - R - 16) * i / Math.max(1, room);
@@ -145,7 +158,7 @@ function drawGraph(team) {
     }).join('')}</svg>
     ${ends.map(({ l, at }) => `<span class="end${dim(l.p.id) ? ' dim' : ''}" style="top:${at}px;border-color:${l.p.color}">${l.p.photo ? `<img src="${esc(l.p.photo)}" alt="">` : esc([...l.p.name][0])}</span>`).join('')}
     <div class="tip" id="tip" hidden></div>`;
-  plot.setAttribute('aria-label', `${$('graph-title').textContent}, ${r.title}. ${ends.map(({ l, i }) => `${l.p.name} ${one(l.v[i])}`).join(', ')}. Left and right arrow keys read each point.`);
+  plot.setAttribute('aria-label', `${counting ? 'Reviews adding up' : 'Ratings'}, ${r.title}. ${ends.map(({ l, i }) => `${l.p.name} ${one(l.v[i])}`).join(', ')}. Left and right arrow keys read each point.`);
 
   let at = -1;
   const show = k => {
@@ -174,8 +187,9 @@ function openPerson(p) {
   d.className = 'sheet glass';
   d.setAttribute('aria-labelledby', 'person-name');
   d.innerHTML = `<header class="sheet-top"><span class="pose">${portrait(p)}</span><div class="grow"><h2 id="person-name">${esc(p.name)}</h2><p>${esc(stats.range.title)}</p></div><button class="btn round x" aria-label="Close">${icon('close')}</button></header>
-    <div class="box"><div class="stats"><div><span class="big">${p.n}</span><small>Reviews</small></div><div><span class="big">${one(p.avg)}</span><small>Out of 10</small></div><div><span class="big">${p.change === null ? '–' : (p.change > 0 ? '+' : p.change < 0 ? '−' : '') + one(Math.abs(p.change))}</span><small>Against the ${span} before</small></div></div>
-      ${p.tags.length ? `<div><h3>What students highlighted</h3>${p.tags.map(t => `<div class="bar-row"><span>${esc(t.tag)}</span><b>${t.n}</b><div class="track"><i style="width:${t.n / most * 100}%"></i></div></div>`).join('')}</div>` : ''}
+    <div class="box"><div class="overall"><span class="score ${level(p.avg)[0]}">${one(p.avg)}</span><div><h2>${level(p.avg)[1]}</h2><p class="soft">${plural(p.n, 'review')} ${change(p.change)}</p></div></div>
+      ${trend(p, 330, 130, true) && `<div><h3>Rating, up and down</h3>${trend(p, 330, 130, true)}</div>`}
+      ${p.tags.length ? `<div><h3>Good points</h3>${p.tags.slice(0, 4).map(t => `<div class="bar-row"><span>${esc(t.tag)}</span><b>${t.n}</b><div class="track"><i style="width:${t.n / most * 100}%"></i></div></div>`).join('')}</div>` : ''}
       ${good.length ? `<div><h3>What they liked</h3>${good.map(quote).join('')}</div>` : ''}${low.length ? `<div><h3>What could be better</h3>${low.map(quote).join('')}</div>` : ''}
       ${p.tags.length || p.comments.length ? '' : '<p class="soft">Only ratings so far, no comments or highlights.</p>'}
       <button class="btn go ok">See all feedback</button></div>`;
@@ -183,6 +197,6 @@ function openPerson(p) {
   d.onclose = () => d.remove();
   d.onclick = e => { if (e.target === d) d.close(); };
   d.querySelector('.x').onclick = () => d.close();
-  d.querySelector('.ok').onclick = () => { d.close(); filter = p.id; find = ''; tab = 'chat'; show(); scrollTo(0, 0); };
+  d.querySelector('.ok').onclick = () => { d.close(); filter = p.id; find = ''; location.hash = 'chat'; };
   d.showModal();
 }

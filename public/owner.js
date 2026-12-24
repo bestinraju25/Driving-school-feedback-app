@@ -1,10 +1,12 @@
 // The owner's side: results, comments, instructors, settings.
-const TABS = [['home', 'Results', 'home'], ['chat', 'Feedback', 'chat'], ['team', 'Team', 'team'], ['look', 'Design', 'brush'], ['gear', 'Settings', 'gear']];
+const TABS = [['home', 'Results', 'home'], ['chat', 'Feedback', 'chat'], ['manage', 'Manage', 'gear']];
 let data, tab = 'home', filter = '', find = '';
 const FIELDS = { title: 'Heading', intro: 'Line under the heading', thanks: 'Thank-you heading', done: 'Thank-you line' };
 const COLORS = [['', 'Amber'], ['#7fe0b0', 'Green'], ['#8fc9ff', 'Blue'], ['#ff9c8a', 'Coral'], ['#d9b8ff', 'Violet'], ['#cfe76a', 'Lime']];
 const one = v => v === null || v === undefined ? '–' : (Math.round(v * 10) / 10).toString();
-const score = v => `<span class="score ${v ? (v < 5 ? 'low' : '') : 'none'}">${one(v)}</span>`;
+// One scale everywhere: a colour and a word for every rating.
+const level = v => !v ? ['none', 'No rating'] : v >= 8.5 ? ['good', 'Excellent'] : v >= 7 ? ['good', 'Good'] : v >= 5 ? ['mid', 'Average'] : ['low', 'Poor'];
+const score = v => `<span class="score ${level(v)[0]}">${one(v)}</span>`;
 const when = t => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 
 // Slow on purpose: it makes guessing passwords expensive. Only the result leaves the phone.
@@ -40,31 +42,50 @@ function gate(state) {
 const views = {
   home: resultsShell,
   chat() {
-    return `<section class="box glass"><input id="find" type="search" placeholder="Search names and comments" aria-label="Search" value="${esc(find)}">
-      <select id="filter" aria-label="Show feedback about"><option value="">Everyone</option><option value="office" ${filter === 'office' ? 'selected' : ''}>Office</option>${data.people.map(p => `<option value="${esc(p.id)}" ${filter === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
-      <a class="btn sm" href="/api/owner/export.csv" id="csv">Download for Excel</a></section><div id="found" style="display:grid;gap:14px"></div>`;
+    return `<section class="box glass tight"><select id="filter" aria-label="Show feedback about"><option value="">All feedback</option>${data.people.map(p => `<option value="${esc(p.id)}" ${filter === p.id ? 'selected' : ''}>About ${esc(p.name)}</option>`).join('')}<option value="office" ${filter === 'office' ? 'selected' : ''}>About the office</option></select>
+      <input id="find" type="search" placeholder="Search" aria-label="Search names and comments" value="${esc(find)}"></section><div id="found" style="display:grid;gap:14px"></div>`;
+  },
+  manage() {
+    const group = (title, rows) => `<section class="box glass"><h3>${title}</h3><div class="list menu">${rows.join('')}</div></section>`;
+    const page = id => `<button data-go="${id}"><span>${PAGES[id][0]}<small>${PAGES[id][1]()}</small></span>${icon('forward')}</button>`;
+    return group('Team', [page('team')])
+      + group('Student page', [`<button id="copy"><span>Copy the student link<small>${esc(location.host)}</small></span>${icon('forward')}</button>`, `<a href="./" target="_blank" rel="noopener"><span>Open the student page</span>${icon('forward')}</a>`, page('name'), page('photo'), page('words'), page('ticks')])
+      + group('Account', [`<a href="/api/owner/export.csv"><span>Download for Excel<small>All feedback in one file</small></span>${icon('forward')}</a>`, page('alerts'), page('pass'), `<button id="out"><span>Sign out</span>${icon('forward')}</button>`]);
   },
   team() {
-    return `<button class="btn go" data-edit="">${icon('plus')}Add instructor</button><div class="cards">${data.people.map(p => card(p, `<i>${p.category === '2W' ? 'Two-wheeler' : 'Car'}</i>${p.active ? '' : '<i class="no">Hidden</i>'}${p.avg ? `<i class="yes">${one(p.avg)} of 10</i>` : ''}`, `data-edit="${esc(p.id)}"`, '<em>Edit</em>')).join('')}</div>`;
+    return `<button class="btn go" data-edit="">${icon('plus')}Add instructor</button><div class="cards">${data.people.map(p => card(p, `<i>${p.category === '2W' ? 'Two-wheeler' : 'Car'}</i>${p.active ? '' : '<i class="no">Hidden</i>'}`, `data-edit="${esc(p.id)}"`, '<em>Edit</em>')).join('')}</div>`;
   },
-  look() {
-    const l = data.look, w = (lang, k) => `<input name="${lang}-${k}" maxlength="160" lang="${lang}" aria-label="${FIELDS[k]}, ${lang === 'ml' ? 'Malayalam' : 'English'}" placeholder="${esc(WORDS[lang][k])}" value="${esc(l.words?.[lang]?.[k])}">`;
-    return `<a class="btn glass" href="./" target="_blank" rel="noopener">Open the student page</a>
-      <form class="box glass" id="name"><h3>Name and logo</h3><label class="f">School name<input name="school" maxlength="60" required value="${esc(data.school)}"></label>
-        <label class="f">Logo<input name="logo" type="file" accept="image/*"></label>${l.logo ? '<label class="check"><input type="checkbox" name="nologo">Remove my logo</label>' : ''}<button class="btn go">Save</button></form>
-      <form class="box glass" id="photo"><div><h3>Background photo</h3><p class="soft">Shown on the first and last student pages. A tall photo works best. It is darkened a little so the words stay readable.</p></div>
+  name() {
+    return `<form class="box glass" id="name"><label class="f">School name<input name="school" maxlength="60" required value="${esc(data.school)}"></label>
+      <label class="f">Logo<input name="logo" type="file" accept="image/*"></label>${data.look.logo ? '<label class="check"><input type="checkbox" name="nologo">Remove my logo</label>' : ''}<button class="btn go">Save</button></form>`;
+  },
+  photo() {
+    const l = data.look;
+    return `<form class="box glass" id="photo"><div><h3>Background photo</h3><p class="soft">Shown on the first and last student pages. A tall photo works best.</p></div>
         <input name="photo" type="file" accept="image/*" aria-label="Background photo" required><button class="btn go">Use this photo</button>${l.photo ? '<button type="button" class="btn" id="original">Go back to the original photo</button>' : ''}</form>
-      <section class="box glass"><h3>Colour</h3><div class="swatches">${COLORS.map(([c, n]) => `<button style="background:${c || '#ffc56b'}" data-color="${c}" aria-label="${n}" aria-pressed="${(l.color || '') === c}">${icon('tick')}</button>`).join('')}</div></section>
-      <form class="box glass" id="words"><div><h3>Words</h3><p class="soft">Leave a box empty to keep the words shown in it.</p></div>${Object.entries(FIELDS).map(([k, label]) => `<div class="f"><b>${label}</b>${w('en', k)}${w('ml', k)}</div>`).join('')}<button class="btn go">Save words</button></form>
-      <form class="box glass" id="skills"><div><h3>Instructor highlights</h3><p class="soft">What students can tick about an instructor. One on each line, up to 12.</p></div><textarea name="skills" aria-label="Instructor highlights" rows="7">${esc(data.skills.join('\n'))}</textarea><button class="btn go">Save highlights</button></form>
-      <form class="box glass" id="tags"><div><h3>Office highlights</h3><p class="soft">What students can tick about the office. One on each line, up to 12.</p></div><textarea name="tags" aria-label="Office highlights" rows="7">${esc(data.tags.join('\n'))}</textarea><button class="btn go">Save highlights</button></form>`;
+      <section class="box glass"><h3>Button colour</h3><div class="swatches">${COLORS.map(([c, n]) => `<button style="background:${c || '#ffc56b'}" data-color="${c}" aria-label="${n}" aria-pressed="${(l.color || '') === c}">${icon('tick')}</button>`).join('')}</div></section>`;
   },
-  gear() {
-    return `${data.telegram ? `<section class="box glass"><h3>Telegram alerts are on</h3><p class="soft">Each new feedback is sent to your Telegram.</p><button class="btn red" id="tgoff">Turn off</button></section>`
-        : `<form class="box glass" id="tg"><h3>Telegram alerts (optional)</h3><p class="soft">In Telegram, open @BotFather and send /newbot. Send "hi" to your new bot, then paste its token here.</p><input name="token" aria-label="Bot token" autocomplete="off" required placeholder="Bot token"><button class="btn go">Connect</button></form>`}
-      <form class="box glass" id="pass"><h3>Change password</h3><input name="username" value="owner" autocomplete="username" hidden><label class="f">Current password<input name="old" type="password" required autocomplete="current-password"></label><label class="f">New password (10 characters or more)<input name="p" type="password" required minlength="10" autocomplete="new-password"></label><button class="btn go">Change password</button></form>
-      <button class="btn glass" id="out">Sign out</button>`;
+  words() {
+    const w = (lang, k) => `<input name="${lang}-${k}" maxlength="160" lang="${lang}" aria-label="${FIELDS[k]}, ${lang === 'ml' ? 'Malayalam' : 'English'}" placeholder="${esc(WORDS[lang][k])}" value="${esc(data.look.words?.[lang]?.[k])}">`;
+    return `<form class="box glass" id="words"><p class="soft">Leave a box empty to keep the words shown in it.</p>${Object.entries(FIELDS).map(([k, label]) => `<div class="f"><b>${label}</b>${w('en', k)}${w('ml', k)}</div>`).join('')}<button class="btn go">Save</button></form>`;
   },
+  ticks() {
+    const form = (id, title) => `<form class="box glass" id="${id}"><h3>${title}</h3><textarea name="${id}" aria-label="${title}" rows="7">${esc(data[id].join('\n'))}</textarea><button class="btn go">Save</button></form>`;
+    return `<p class="soft pad">Good points a student can tick. Write one on each line, up to 12.</p>${form('skills', 'About an instructor')}${form('tags', 'About the office')}`;
+  },
+  alerts() {
+    return data.telegram ? `<section class="box glass"><h3>Alerts are on</h3><p class="soft">Each new feedback is sent to your Telegram.</p><button class="btn red" id="tgoff">Turn off</button></section>`
+      : `<form class="box glass" id="tg"><p>Get a Telegram message for each new feedback.</p><ol class="soft"><li>In Telegram, open @BotFather and send /newbot.</li><li>Send "hi" to your new bot.</li><li>Paste the bot's token here.</li></ol><input name="token" aria-label="Bot token" autocomplete="off" required placeholder="Bot token"><button class="btn go">Connect</button></form>`;
+  },
+  pass() {
+    return `<form class="box glass" id="pass"><input name="username" value="owner" autocomplete="username" hidden><label class="f">Current password<input name="old" type="password" required autocomplete="current-password"></label><label class="f">New password (10 characters or more)<input name="p" type="password" required minlength="10" autocomplete="new-password"></label><button class="btn go">Change password</button></form>`;
+  },
+};
+// The pages inside Manage: a title and one line on what is there.
+const PAGES = {
+  team: ['Instructors', () => 'Add, edit, photos'], name: ['School name and logo', () => esc(data.school)], photo: ['Photo and colour', () => 'Background and buttons'],
+  words: ['Words students see', () => 'English and Malayalam'], ticks: ['Good points to tick', () => 'For instructors and the office'],
+  alerts: ['Telegram alerts', () => data.telegram ? 'On' : 'Off'], pass: ['Change password', () => 'Owner sign-in'],
 };
 
 function found() {
@@ -72,8 +93,8 @@ function found() {
   const list = data.feedback.filter(f => (!filter || (filter === 'office' ? f.office : f.reviews.some(r => r.id === filter)))
     && (!q || [f.student, f.office?.comment, ...f.reviews.flatMap(r => [r.comment, names.get(r.id)?.name])].join('\n').toLowerCase().includes(q)));
   const item = (name, r) => `<div><div class="row"><b class="grow">${esc(name)}</b>${score(r.rating)}</div>${r.tags?.length ? `<p class="soft">${esc(r.tags.join(', '))}</p>` : ''}${r.comment ? `<p class="quote">${esc(r.comment)}</p>` : ''}</div>`;
-  $('found').innerHTML = list.map(f => `<article class="box glass"><div class="row"><div class="grow"><h3>${esc(f.student || 'No name given')}</h3><small>${when(f.at)}</small></div><button class="btn sm red" data-del="${esc(f.id)}">Delete</button></div>
-    <div class="list">${f.reviews.map(r => item(names.get(r.id)?.name || 'Former instructor', r)).join('')}${f.office ? item('Office', f.office) : ''}</div></article>`).join('') || `<section class="box glass"><p>${data.feedback.length ? 'Nothing matches.' : 'No feedback yet. Share the student page to get started.'}</p></section>`;
+  $('found').innerHTML = list.map(f => `<article class="box glass"><div class="row"><div class="grow"><h3>${esc(f.student || 'No name given')}</h3><small>${when(f.at)}</small></div><button class="link quiet" data-del="${esc(f.id)}">Delete</button></div>
+    <div class="list">${f.reviews.map(r => item(names.get(r.id)?.name || 'Former instructor', r)).join('')}${f.office ? item('Office', f.office) : ''}</div></article>`).join('') || `<section class="box glass"><p>${data.feedback.length ? 'Nothing matches.' : 'No feedback yet. Send the student link to get started.'}</p></section>`;
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Delete forever?'; return; }
     try { await api('/owner/feedback/' + b.dataset.del, 'DELETE'); await load(); toast('Deleted'); } catch (e) { toast(e.message); }
@@ -150,36 +171,45 @@ async function shrinkLogo(file) {
   return draw(img, Math.round(img.width * k), Math.round(img.height * k)).toDataURL('image/png');
 }
 
+// The address holds the open page (#manage, #team), so the phone's Back button works here too.
 function show() {
+  const id = location.hash.slice(1);
+  tab = Object.hasOwn(views, id) ? id : 'home';
   view(false);
-  $('app').innerHTML = `${brand(data.school)}${views[tab]()}<nav class="bar glass" aria-label="Sections">${TABS.map(([id, label, i]) => `<button data-go="${id}" ${tab === id ? 'aria-current="page"' : ''}>${icon(i)}${label}</button>`).join('')}</nav>`;
-  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { tab = b.dataset.go; show(); scrollTo(0, 0); });
+  const page = PAGES[tab], main = page ? 'manage' : tab;
+  $('app').innerHTML = `${page ? `<header class="sub"><a class="btn round glass" href="#manage" aria-label="Back to Manage">${icon('back')}</a><h2>${page[0]}</h2></header>` : brand(data.school)}${views[tab]()}
+    <nav class="bar glass" aria-label="Sections">${TABS.map(([t, label, i]) => `<button data-go="${t}" ${main === t ? 'aria-current="page"' : ''}>${icon(i)}${label}</button>`).join('')}</nav>`;
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (b.dataset.go === 'chat') filter = find = ''; if (b.dataset.go === tab) show(); else location.hash = b.dataset.go; });
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => edit(b.dataset.edit));
-  if (tab === 'home') loadResults();
-  if (tab === 'chat') {
-    $('find').oninput = e => { find = e.target.value; found(); };
-    $('filter').onchange = e => { filter = e.target.value; found(); };
-    if (window.demoApi) $('csv').onclick = e => { e.preventDefault(); toast('The download works in the real app.'); };
-    found();
-  }
-  const after = async m => { await load(); toast(m); };
-  if (tab === 'look') {
-    const put = async (b, m = 'Saved') => { await api('/owner/look', 'POST', b); await after(m); };
-    onSubmit($('name'), async f => put({ school: f.get('school'), ...(f.has('nologo') ? { logo: '' } : f.get('logo').size ? { logo: await shrinkLogo(f.get('logo')) } : {}) }));
-    onSubmit($('photo'), async f => put(await backdrop(f.get('photo')), 'New background is live'));
-    onSubmit($('words'), async f => put({ words: Object.fromEntries(['en', 'ml'].map(l => [l, Object.fromEntries(Object.keys(FIELDS).map(k => [k, f.get(`${l}-${k}`)]))])) }));
-    onSubmit($('skills'), async f => put({ skills: f.get('skills').split('\n') }));
-    onSubmit($('tags'), async f => put({ tags: f.get('tags').split('\n') }));
-    if ($('original')) $('original').onclick = () => put({ photo: '' }).catch(e => toast(e.message));
-    document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => put({ color: b.dataset.color }).catch(e => toast(e.message)));
-  }
-  if (tab === 'gear') {
-    onSubmit($('pass'), async f => { await api('/owner/password', 'POST', { old: await stretch(f.get('old')), key: await stretch(f.get('p')) }); await after('Password changed'); });
-    if ($('tg')) onSubmit($('tg'), async f => { await api('/owner/telegram', 'POST', { token: f.get('token') }); await after('Telegram connected'); });
-    if ($('tgoff')) $('tgoff').onclick = async () => { try { await api('/owner/telegram', 'DELETE'); await after('Telegram alerts are off'); } catch (e) { toast(e.message); } };
-    $('out').onclick = async () => { try { await api('/owner/logout', 'POST', {}); data = null; tab = 'home'; await start(); } catch (e) { toast(e.message); } };
-  }
+  const after = async m => { await load(); toast(m); }, act = work => async () => { try { await work(); } catch (e) { toast(e.message); } };
+  const put = async (b, m = 'Saved') => { await api('/owner/look', 'POST', b); await after(m); };
+  ({
+    home: loadResults,
+    chat() {
+      $('find').oninput = e => { find = e.target.value; found(); };
+      $('filter').onchange = e => { filter = e.target.value; found(); };
+      found();
+    },
+    manage() {
+      $('copy').onclick = act(async () => { await navigator.clipboard.writeText(location.origin); toast('Student link copied'); });
+      $('out').onclick = act(async () => { await api('/owner/logout', 'POST', {}); data = null; history.replaceState(null, '', '#home'); await start(); });
+    },
+    name() { onSubmit($('name'), async f => put({ school: f.get('school'), ...(f.has('nologo') ? { logo: '' } : f.get('logo').size ? { logo: await shrinkLogo(f.get('logo')) } : {}) })); },
+    photo() {
+      onSubmit($('photo'), async f => put(await backdrop(f.get('photo')), 'New background is live'));
+      if ($('original')) $('original').onclick = act(() => put({ photo: '' }));
+      document.querySelectorAll('[data-color]').forEach(b => b.onclick = act(() => put({ color: b.dataset.color })));
+    },
+    words() { onSubmit($('words'), async f => put({ words: Object.fromEntries(['en', 'ml'].map(l => [l, Object.fromEntries(Object.keys(FIELDS).map(k => [k, f.get(`${l}-${k}`)]))])) })); },
+    ticks() { for (const id of ['skills', 'tags']) onSubmit($(id), async f => put({ [id]: f.get(id).split('\n') })); },
+    alerts() {
+      if ($('tg')) onSubmit($('tg'), async f => { await api('/owner/telegram', 'POST', { token: f.get('token') }); await after('Telegram connected'); });
+      if ($('tgoff')) $('tgoff').onclick = act(async () => { await api('/owner/telegram', 'DELETE'); await after('Telegram alerts are off'); });
+    },
+    pass() { onSubmit($('pass'), async f => { await api('/owner/password', 'POST', { old: await stretch(f.get('old')), key: await stretch(f.get('p')) }); await after('Password changed'); }); },
+  })[tab]?.();
 }
+onhashchange = () => { if (!data) return; document.querySelector('dialog[open]')?.close(); show(); scrollTo(0, 0); };
 async function load() { data = await api('/owner/data'); applyLook(data.look); show(); }
 async function start() {
   try { const s = await api('/owner/state'); applyLook(s.look); if (s.signedIn) await load(); else { data = null; gate(s); } }
