@@ -1,0 +1,36 @@
+# Puts every change on the main branch online: first the app, then its public address.
+# Needs one repository secret, CLOUDFLARE_API_TOKEN, with edit access to Workers Scripts, Pages and D1.
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 9633149c1f39ccbf0653a94530e324a2
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the token
+        run: test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::The secret CLOUDFLARE_API_TOKEN is missing."; exit 1; }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - name: App
+        run: npx wrangler deploy
+      - name: Address
+        working-directory: pages-link
+        run: |
+          npx wrangler pages project list | grep -qw driving-feedback || npx wrangler pages project create driving-feedback --production-branch main
+          npx wrangler pages deploy --branch main
+      - name: Check that it answers
+        run: |
+          for i in $(seq 12); do curl -sf https://driving-feedback.pages.dev/api/portal/state -o /dev/null && curl -sf https://driving-feedback.pages.dev/api/s/alfa/start -o /dev/null && exit 0; sleep 10; done
+          exit 1

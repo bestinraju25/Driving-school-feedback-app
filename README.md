@@ -30,11 +30,11 @@ The first time `/portal` is opened it asks for the owner password of the oldest 
 
 ## Deploying
 
-Import this repository in Cloudflare (**Workers & Pages → Create → Import a repository**), keep the project name `alfa-feedback` and change nothing else. The database and its tables are created on the first visit. Data from the earlier single-school version becomes the school `alfa`; its old `settings` and `images` tables stay in the database as a backup.
+Every push to the main branch goes online by itself through GitHub Actions (`.github/workflows/deploy.yml`). It needs one repository secret, `CLOUDFLARE_API_TOKEN`: a Cloudflare token that may edit Workers Scripts, Cloudflare Pages and D1. The database and its tables are created on the first visit. Data from the earlier single-school version becomes the school `alfa`; its old `settings` and `images` tables stay in the database as a backup.
 
 ## Addresses
 
-A Cloudflare Pages project holds one small file, `pages-link/_worker.js`. It hands every request to the app through a service binding named `APP`, which gives the app a short `*.pages.dev` address. Several such projects can point at the same app. On `alfa-feedback.*` the front page still opens ALFA, so links sent out before the portal existed keep working.
+The portal is at `https://driving-feedback.pages.dev`, so ALFA is at `/alfa` there. That address is a small Cloudflare Pages project (`pages-link/`) which hands every request to the app through a service binding named `APP`. On `alfa-feedback.*` the front page still opens ALFA, so links sent out before the portal existed keep working.
 
 ## Forgotten password
 
