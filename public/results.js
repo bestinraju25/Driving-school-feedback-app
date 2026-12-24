@@ -90,7 +90,7 @@ async function loadResults() {
 function drawResults() {
   const r = stats.range, box = $('results');
   const everyone = data.people.map(profile), team = everyone.filter(p => p.n).sort((a, b) => b.n - a.n || (b.avg ?? 0) - (a.avg ?? 0));
-  const office = profile({ id: 'office', office: true, name: 'Office', role: 'Licence papers, test dates and staff' }, 99);
+  const office = profile({ id: 'office', office: true, name: 'Office', role: 'Licence papers, test dates and staff', photo: data.look.office }, 99);
   box.classList.remove('busy');
   if (!team.length && !office.n) {
     box.innerHTML = `<section class="box glass"><h3>No feedback ${r.current ? r.name : 'in ' + r.title} yet</h3><p class="soft">${r.current ? 'New feedback appears here as soon as a student sends it. Use the left arrow to see earlier results.' : 'Use the arrows to look at another period.'}</p></section>`;

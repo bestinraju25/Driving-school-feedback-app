@@ -42,7 +42,7 @@ function gate(state) {
 const views = {
   home: resultsShell,
   chat() {
-    return `<section class="box glass tight"><select id="filter" aria-label="Show feedback about"><option value="">All feedback</option>${data.people.map(p => `<option value="${esc(p.id)}" ${filter === p.id ? 'selected' : ''}>About ${esc(p.name)}</option>`).join('')}<option value="office" ${filter === 'office' ? 'selected' : ''}>About the office</option></select>
+    return `<section class="box glass tight"><select id="filter" aria-label="Show feedback about"><option value="">All feedback</option>${data.people.filter(p => !p.removed || p.count).map(p => `<option value="${esc(p.id)}" ${filter === p.id ? 'selected' : ''}>About ${esc(p.name)}</option>`).join('')}<option value="office" ${filter === 'office' ? 'selected' : ''}>About the office</option></select>
       <input id="find" type="search" placeholder="Search" aria-label="Search names and comments" value="${esc(find)}"></section><div id="found" style="display:grid;gap:14px"></div>`;
   },
   manage() {
@@ -53,7 +53,10 @@ const views = {
       + group('Account', [`<a href="/api/owner/export.csv"><span>Download for Excel<small>All feedback in one file</small></span>${icon('forward')}</a>`, page('alerts'), page('pass'), `<button id="out"><span>Sign out</span>${icon('forward')}</button>`]);
   },
   team() {
-    return `<button class="btn go" data-edit="">${icon('plus')}Add instructor</button><div class="cards">${data.people.map(p => card(p, `<i>${p.category === '2W' ? 'Two-wheeler' : 'Car'}</i>${p.active ? '' : '<i class="no">Hidden</i>'}`, `data-edit="${esc(p.id)}"`, '<em>Edit</em>')).join('')}</div>`;
+const gone = data.people.filter(p => p.removed);
+    return `<button class="btn go" data-edit="">${icon('plus')}Add a person</button><div class="cards">${data.people.filter(p => !p.removed).map(p => card(p, `${kindPills(p)}${p.active ? '' : '<i class="no">Hidden</i>'}`, `data-edit="${esc(p.id)}"`, '<em>Edit</em>')).join('')}
+      ${card({ office: true, name: 'Office', role: 'The school or office itself', photo: data.look.office }, '', 'id="office"', `<em>${data.look.office ? 'Change photo' : 'Add a photo'}</em>`)}</div>
+      ${gone.length ? `<details class="box glass"><summary><h3>Removed (${gone.length})</h3>${icon('forward')}</summary><div class="list">${gone.map(p => `<div class="row"><b class="grow">${esc(p.name)}</b><button class="btn sm" data-back="${esc(p.id)}">Bring back</button></div>`).join('')}</div></details>` : ''}`;
   },
   name() {
     return `<form class="box glass" id="name"><label class="f">School name<input name="school" maxlength="60" required value="${esc(data.school)}"></label>
@@ -83,7 +86,7 @@ const views = {
 };
 // The pages inside Manage: a title and one line on what is there.
 const PAGES = {
-  team: ['Instructors', () => 'Add, edit, photos'], name: ['School name and logo', () => esc(data.school)], photo: ['Photo and colour', () => 'Background and buttons'],
+  team: ['People and office', () => 'Add, edit, remove, photos'], name: ['School name and logo', () => esc(data.school)], photo: ['Photo and colour', () => 'Background and buttons'],
   words: ['Words students see', () => 'English and Malayalam'], ticks: ['Good points to tick', () => 'For instructors and the office'],
   alerts: ['Telegram alerts', () => data.telegram ? 'On' : 'Off'], pass: ['Change password', () => 'Owner sign-in'],
 };
@@ -102,19 +105,24 @@ function found() {
 }
 
 function edit(id) {
-  const p = data.people.find(x => x.id === id) || { name: '', role: '', category: '4W', active: true };
+  const p = data.people.find(x => x.id === id) || { name: '', role: '', category: '', active: true };
   const d = document.createElement('dialog');
   d.className = 'sheet glass';
-  d.innerHTML = `<form class="box"><h2>${id ? 'Edit instructor' : 'Add instructor'}</h2>
+  d.innerHTML = `<form class="box"><h2>${id ? 'Edit details' : 'Add a person'}</h2>
     <div class="photo-pick"><span class="pose" id="pose">${portrait(p)}</span><div class="grow"><label class="f">Photo<input name="photo" type="file" accept="image/*"></label><p class="soft" id="photo-note" role="status">Any clear photo from the waist up. The background is removed for you.</p>
       <label class="check"><input id="cut" type="checkbox" checked>Remove the background</label></div></div><label class="f">Name<input name="name" required maxlength="60" value="${esc(p.name)}"></label>
-    <label class="f">Teaches<select name="category"><option value="4W">Car</option><option value="2W" ${p.category === '2W' ? 'selected' : ''}>Two-wheeler</option></select></label>
-    <label class="f">Title (optional)<input name="role" maxlength="60" value="${esc(p.role)}"></label>
+    <fieldset><legend>Teaches</legend><div class="ticks">${Object.entries(KINDS).map(([k, [name]]) => `<label class="check"><input type="checkbox" name="category" value="${k}" ${kinds(p).includes(k) ? 'checked' : ''}>${name}</label>`).join('')}</div><small>Tick all that apply. Leave empty for office staff.</small></fieldset>
+    <label class="f">Title (optional)<input name="role" maxlength="60" placeholder="For example: Senior instructor" value="${esc(p.role)}"></label>
     <label class="check"><input name="active" type="checkbox" ${p.active ? 'checked' : ''}>Show to students</label>
-    <div class="row"><button type="button" class="btn grow" id="cancel">Cancel</button><button class="btn go grow">Save</button></div></form>`;
+    <div class="row"><button type="button" class="btn grow" id="cancel">Cancel</button><button class="btn go grow">Save</button></div>${id ? '<button type="button" class="btn red" id="remove">Remove this person</button><small id="remove-note" hidden>Students will no longer see them. Their past reviews stay in your results. Tap again to remove.</small>' : ''}</form>`;
   document.body.append(d);
   d.onclose = () => d.remove();
   d.querySelector('#cancel').onclick = () => d.close();
+  if (id) $('remove').onclick = async e => {
+    if ($('remove-note').hidden) { $('remove-note').hidden = false; e.target.textContent = `Yes, remove ${p.name}`; $('remove-note').scrollIntoView({ block: 'end' }); return; }
+    e.target.disabled = true;
+    try { await api('/owner/people/' + id, 'DELETE'); d.close(); await load(); toast('Removed'); } catch (err) { e.target.disabled = false; toast(err.message); }
+  };
   // The picture is prepared as soon as it is chosen, so the owner sees the result before saving.
   const form = d.querySelector('form'), save = form.querySelector('.go'), note = $('photo-note');
   let photo, turn = 0;
@@ -138,10 +146,25 @@ function edit(id) {
   form.photo.onchange = $('cut').onchange = prepare;
   onSubmit(form, async f => {
     try {
-      await api('/owner/people' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', { name: f.get('name'), category: f.get('category'), role: f.get('role'), active: f.has('active'), photo });
+      await api('/owner/people' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', { name: f.get('name'), category: f.getAll('category').join(','), role: f.get('role'), active: f.has('active'), photo });
     } catch (e) { d.close(); throw e; }
     d.close(); await load(); toast('Saved');
   });
+  d.showModal();
+}
+function officePhoto() {
+  const d = document.createElement('dialog');
+  d.className = 'sheet glass';
+  d.innerHTML = `<form class="box"><h2>Office photo</h2><div class="photo-pick"><span class="pose" id="pose">${portrait({ office: true, photo: data.look.office })}</span><label class="f">Photo<input name="photo" type="file" accept="image/*" required></label></div>
+    <div class="row"><button type="button" class="btn grow" id="cancel">Cancel</button><button class="btn go grow">Save</button></div>${data.look.office ? '<button type="button" class="btn red" id="remove">Remove the photo</button>' : ''}</form>`;
+  document.body.append(d);
+  d.onclose = () => d.remove();
+  const send = async office => { try { await api('/owner/look', 'POST', { office }); } finally { d.close(); } await load(); toast('Saved'); };
+  const form = d.querySelector('form'), small = async () => shrink(await readImage(form.photo.files[0]));
+  form.photo.onchange = async () => { try { if (form.photo.files[0]) $('pose').innerHTML = portrait({ photo: await small() }); } catch (e) { toast(e.message); } };
+  onSubmit(form, async () => send(await small()));
+  $('cancel').onclick = () => d.close();
+  if ($('remove')) $('remove').onclick = () => send('').catch(e => toast(e.message));
   d.showModal();
 }
 async function readImage(file) {
@@ -193,6 +216,10 @@ function show() {
     manage() {
       $('copy').onclick = act(async () => { await navigator.clipboard.writeText(location.origin); toast('Student link copied'); });
       $('out').onclick = act(async () => { await api('/owner/logout', 'POST', {}); data = null; history.replaceState(null, '', '#home'); await start(); });
+    },
+    team() {
+      $('office').onclick = officePhoto;
+      document.querySelectorAll('[data-back]').forEach(b => b.onclick = act(async () => { const p = data.people.find(x => x.id === b.dataset.back); await api('/owner/people/' + p.id, 'PUT', { name: p.name, category: p.category, role: p.role, active: true }); await after(`${p.name} is back`); }));
     },
     name() { onSubmit($('name'), async f => put({ school: f.get('school'), ...(f.has('nologo') ? { logo: '' } : f.get('logo').size ? { logo: await shrinkLogo(f.get('logo')) } : {}) })); },
     photo() {

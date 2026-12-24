@@ -29,7 +29,7 @@ const STARTERS = [
 const TAGS = ['Smooth scheduling', 'Friendly staff', 'Quick documentation', 'Clear information', 'Helpful support', 'Clean office'];
 
 // What the owner can restyle: words in two languages, highlights, a colour and two pictures.
-const WORDS = ['title', 'intro', 'thanks', 'done'], PICTURES = ['photo', 'logo'];
+const WORDS = ['title', 'intro', 'thanks', 'done'], PICTURES = ['photo', 'logo', 'office'];
 const parse = (v, fallback) => { try { return JSON.parse(v) ?? fallback; } catch { return fallback; } };
 const tagsOf = s => parse(s.tags, TAGS);
 async function look(db, s) {
@@ -115,7 +115,12 @@ async function limit(db, req, s, what, max, minutes) {
   if (row.results[0].n > max) throw new Fail(429, 'Too many attempts. Please wait a few minutes and try again.');
 }
 
-const person = r => ({ id: r.id, name: r.name, category: r.category, role: r.role, active: !!r.active, cut: !!r.cut, photo: r.photo_v ? `/api/photo/${r.id}?v=${r.photo_v}` : '' });
+// What someone teaches, as a list such as "4W,2W"; empty for office staff.
+const KINDS = ['4W', '2W', '3W', 'HV'];
+// The titles the app used to fill in by itself count as no title.
+const title = role => ['Car instructor', 'Two-wheeler instructor'].includes(role) ? '' : role;
+// active: 1 shown to students, 0 hidden, -1 removed (kept only so that past results still have a name).
+const person = r => ({ id: r.id, name: r.name, category: r.category, role: title(r.role), active: r.active === 1, removed: r.active === -1, cut: !!r.cut, photo: r.photo_v ? `/api/photo/${r.id}?v=${r.photo_v}` : '' });
 // A cut-out (PNG or WebP) is recognised by its first byte; a JPEG starts with FF.
 const PEOPLE = `SELECT id, name, category, role, active, photo_v, photo IS NOT NULL AND hex(substr(photo, 1, 1)) <> 'FF' AS cut FROM instructors`;
 
@@ -209,6 +214,12 @@ async function periodStats(db, q) {
   return { days, tags, comments, students: students[0].n };
 }
 
+// Someone with reviews is only marked as removed; without any, nothing needs to be kept.
+async function removePerson(db, id) {
+  const used = await db.prepare(`SELECT 1 FROM reviews WHERE instructor_id = ? LIMIT 1`).bind(id).first();
+  await db.prepare(used ? `UPDATE instructors SET active = -1 WHERE id = ?` : `DELETE FROM instructors WHERE id = ?`).bind(id).run();
+}
+
 async function exportCsv(db) {
   const { results } = await db.prepare(`
     SELECT s.created_at t, s.student, i.name about, r.rating, r.comment, r.tags FROM reviews r
@@ -253,8 +264,8 @@ async function saveLook(db, b) {
 async function savePerson(db, id, b) {
   const name = text(b.name, 60);
   if (!name) throw new Fail(400, 'Enter a name.');
-  const category = b.category === '2W' ? '2W' : '4W';
-  const role = text(b.role, 60) || (category === '2W' ? 'Two-wheeler instructor' : 'Car instructor');
+  const chosen = String(b.category ?? '').split(','), category = KINDS.filter(k => chosen.includes(k)).join(',');
+  const role = title(text(b.role, 60));
   const photo = b.photo ? picture(b.photo).data : null;
   const active = b.active === false ? 0 : 1;
   if (id) {
@@ -281,7 +292,7 @@ async function api(req, env, ctx) {
     return new Response(bytes, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });
   }
 
-  const image = /^GET \/image\/(photo|logo)$/.exec(at);
+  const image = /^GET \/image\/(photo|logo|office)$/.exec(at);
   if (image) {
     const r = await db.prepare(`SELECT type, data FROM images WHERE key = ?`).bind(image[1]).first();
     if (!r) throw new Fail(404, 'No image.');
@@ -323,6 +334,7 @@ async function api(req, env, ctx) {
   if (at === 'POST /owner/people') { await savePerson(db, null, body); return json({ ok: true }, 201); }
   const one = /^(PUT|DELETE) \/owner\/(people|feedback)\/([\w-]+)$/.exec(at);
   if (one?.[1] === 'PUT' && one[2] === 'people') { await savePerson(db, one[3], body); return json({ ok: true }); }
+  if (one?.[1] === 'DELETE' && one[2] === 'people') { await removePerson(db, one[3]); return json({ ok: true }); }
   if (one?.[1] === 'DELETE' && one[2] === 'feedback') {
     await db.batch([['submissions', 'id'], ['reviews', 'submission_id'], ['office', 'submission_id']].map(([t, c]) => db.prepare(`DELETE FROM ${t} WHERE ${c} = ?`).bind(one[3])));
     return json({ ok: true });

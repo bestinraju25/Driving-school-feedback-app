@@ -3,7 +3,7 @@
 const TEXT = {
   en: {
     name: 'Your name (optional)', start: 'Start', owner: 'Owner sign in',
-    who: 'Who trained you?', whoHint: 'Tap a card to rate that person.', car: 'Car', bike: 'Two-wheeler', empty: 'No instructors listed here yet.',
+    who: 'Who trained you?', whoHint: 'Tap a card to rate that person.', empty: 'No instructors listed here yet.',
     words: ['', 'Very poor', 'Poor', 'Weak', 'Below average', 'Average', 'Fair', 'Good', 'Very good', 'Excellent', 'Outstanding'], turn: 'Turn the dial or tap a number', rating: 'Rating from 1 to 10',
     comments: 'Your comments', commentHint: 'What went well? What could be better?', back: 'Back', all: 'All', tap: 'Tap to rate', rated: 'Rated', close: 'Close', ok: 'Done', review: n => `Review and send (${n})`, first: 'Tap a card to rate',
     office: 'Our office', officeHint: 'Licence papers, test dates and help from the staff.', well: 'What went well?', officeComment: 'Anything you want the owner to know',
@@ -12,7 +12,7 @@ const TEXT = {
   },
   ml: {
     name: 'നിങ്ങളുടെ പേര് (വേണമെങ്കിൽ)', start: 'തുടങ്ങാം', owner: 'Owner sign in',
-    who: 'ആരാണ് പഠിപ്പിച്ചത്?', whoHint: 'റേറ്റ് ചെയ്യാൻ ആളുടെ കാർഡിൽ തൊടൂ.', car: 'കാർ', bike: 'ടൂവീലർ', empty: 'ഇവിടെ ഇപ്പോൾ ആരുമില്ല.',
+    who: 'ആരാണ് പഠിപ്പിച്ചത്?', whoHint: 'റേറ്റ് ചെയ്യാൻ ആളുടെ കാർഡിൽ തൊടൂ.', empty: 'ഇവിടെ ഇപ്പോൾ ആരുമില്ല.',
     words: ['', 'വളരെ മോശം', 'മോശം', 'തൃപ്തിയില്ല', 'ശരാശരിയിലും താഴെ', 'ശരാശരി', 'കുഴപ്പമില്ല', 'നല്ലത്', 'വളരെ നല്ലത്', 'ഉഗ്രൻ', 'അടിപൊളി!'], turn: 'മീറ്റർ തിരിക്കൂ, അല്ലെങ്കിൽ നമ്പർ തൊടൂ', rating: '1 മുതൽ 10 വരെ റേറ്റിംഗ്',
     comments: 'നിങ്ങളുടെ അഭിപ്രായം', commentHint: 'എന്താണ് ഇഷ്ടപ്പെട്ടത്? എന്താണ് മെച്ചപ്പെടുത്തേണ്ടത്?', back: 'പിന്നോട്ട്', all: 'എല്ലാം', tap: 'റേറ്റ് ചെയ്യാം', rated: 'റേറ്റ് ചെയ്തു', close: 'അടയ്ക്കാം', ok: 'ശരി', review: n => `നോക്കി അയക്കാം (${n})`, first: 'കാർഡിൽ തൊടൂ',
     office: 'ഞങ്ങളുടെ ഓഫീസ്', officeHint: 'ലൈസൻസ് പേപ്പറുകൾ, ടെസ്റ്റ് തീയതി, സ്റ്റാഫിന്റെ സഹായം.', well: 'എന്തൊക്കെ നന്നായി?', officeComment: 'ഉടമയോട് പറയാനുള്ളത് എഴുതാം',
@@ -20,7 +20,7 @@ const TEXT = {
     finish: 'കഴിഞ്ഞു', failed: 'ഫോം തുറക്കാനായില്ല', again: 'വീണ്ടും ശ്രമിക്കാം',
     // Words that arrive from the server in English.
     'Patient': 'ക്ഷമയോടെ പഠിപ്പിച്ചു', 'Explains clearly': 'വ്യക്തമായി പറഞ്ഞുതന്നു', 'Builds confidence': 'ആത്മവിശ്വാസം തന്നു', 'On time': 'കൃത്യസമയം പാലിച്ചു', 'Friendly': 'നല്ല പെരുമാറ്റം', 'Safe driving': 'സുരക്ഷിത ഡ്രൈവിംഗ്',
-    'Car instructor': 'കാർ പരിശീലകൻ', 'Two-wheeler instructor': 'ടൂവീലർ പരിശീലകൻ', 'Smooth scheduling': 'സമയക്രമം', 'Friendly staff': 'സ്റ്റാഫിന്റെ പെരുമാറ്റം', 'Quick documentation': 'വേഗത്തിലുള്ള പേപ്പർവർക്ക്', 'Clear information': 'വ്യക്തമായ വിവരങ്ങൾ', 'Helpful support': 'സഹായം', 'Clean office': 'വൃത്തിയുള്ള ഓഫീസ്',
+    'Smooth scheduling': 'സമയക്രമം', 'Friendly staff': 'സ്റ്റാഫിന്റെ പെരുമാറ്റം', 'Quick documentation': 'വേഗത്തിലുള്ള പേപ്പർവർക്ക്', 'Clear information': 'വ്യക്തമായ വിവരങ്ങൾ', 'Helpful support': 'സഹായം', 'Clean office': 'വൃത്തിയുള്ള ഓഫീസ്',
   },
 };
 const KEY = 'alfa-draft-2';
@@ -34,7 +34,7 @@ const go = step => { location.hash = step; };
 const given = r => !!r && !!(r.rating || r.comment?.trim() || r.tags?.length);
 // Everyone who has been rated, in the order of the list; the office comes last.
 const rated = () => info.people.filter(p => given(draft.reviews[p.id]));
-const OFFICE = () => ({ id: 'office', office: true, name: T.office, role: T.officeHint });
+const OFFICE = () => ({ id: 'office', office: true, name: T.office, role: T.officeHint, photo: info.look.office });
 const word = k => esc(info.look?.words?.[lang]?.[k] || WORDS[lang][k]);
 const local = s => esc(T[s] || s);
 
@@ -108,11 +108,13 @@ const screens = {
     $('lang').onclick = () => { lang = lang === 'ml' ? 'en' : 'ml'; T = TEXT[lang]; store('alfa-lang', lang); show(); };
   },
   who() {
-    const n = rated().length + given(draft.office), list = info.people.filter(p => !tab || p.category === tab);
-    const chips = (r, kind) => `${kind ? `<i>${kind}</i>` : ''}${given(r) ? `<i class="yes">${r.rating ? `${T.rated} ${r.rating}` : T.rated}</i>` : `<i class="tap">${T.tap}</i>`}`;
+    const n = rated().length + given(draft.office), l = lang === 'ml' ? 1 : 0, used = Object.keys(KINDS).filter(k => info.people.some(p => kinds(p).includes(k)));
+    if (!used.includes(tab)) tab = '';
+    const list = info.people.filter(p => !tab || kinds(p).includes(tab));
+    const chips = (r, pills) => `${pills}${given(r) ? `<i class="yes">${r.rating ? `${T.rated} ${r.rating}` : T.rated}</i>` : `<i class="tap">${T.tap}</i>`}`;
     $('app').innerHTML = `<header class="head"><h2>${T.who}</h2><p class="soft">${T.whoHint}</p></header>
-      <div class="seg">${[['', T.all], ['4W', T.car], ['2W', T.bike]].map(([k, l]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
-      <div class="cards">${list.map(p => card({ ...p, role: T[p.role] || p.role }, chips(draft.reviews[p.id], p.category === '2W' ? T.bike : T.car), `data-open="${esc(p.id)}"`)).join('') || `<p class="soft">${T.empty}</p>`}${card(OFFICE(), chips(draft.office), 'data-open="office"')}</div>
+      ${used.length > 1 ? `<div class="seg slide">${[['', T.all], ...used.map(k => [k, KINDS[k][l]])].map(([k, name]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${name}</button>`).join('')}</div>` : ''}
+      <div class="cards">${list.map(p => card({ ...p, role: roleOf(p, l) }, chips(draft.reviews[p.id], kindPills(p, l)), `data-open="${esc(p.id)}"`)).join('') || `<p class="soft">${T.empty}</p>`}${card(OFFICE(), chips(draft.office, ''), 'data-open="office"')}</div>
       ${bar('home', n ? T.review(n) + icon('next') : T.first, n ? '' : 'disabled')}`;
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; screens.who(); });
     document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { stepped = true; go('rate-' + b.dataset.open); });
@@ -151,7 +153,7 @@ function openSheet(p, r) {
   const d = document.createElement('dialog');
   d.className = 'sheet glass'; d.id = 'sheet';
   d.setAttribute('aria-labelledby', 'sheet-name');
-  d.innerHTML = `<header class="sheet-top"><span class="pose">${portrait(p)}</span><div class="grow"><h2 id="sheet-name">${esc(p.name)}</h2><p class="soft">${local(p.role)}</p></div><button class="btn round x" aria-label="${T.close}">${icon('close')}</button></header>
+  d.innerHTML = `<header class="sheet-top"><span class="pose">${portrait(p)}</span><div class="grow"><h2 id="sheet-name">${esc(p.name)}</h2><p class="soft">${esc(roleOf(p, lang === 'ml' ? 1 : 0))}</p></div><button class="btn round x" aria-label="${T.close}">${icon('close')}</button></header>
     <div class="box">${rater(r)}<div role="group" aria-label="${T.well}"><b>${T.well}</b><div class="chips" style="margin-top:8px">${(p.office ? info.tags : info.skills).map(t => `<button data-tag="${esc(t)}" aria-pressed="${r.tags.includes(t)}">${local(t)}</button>`).join('')}</div></div>
     <label class="f">${T.comments}<textarea id="comment" rows="3" maxlength="1000" placeholder="${p.office ? T.officeComment : T.commentHint}">${esc(r.comment)}</textarea></label><button class="btn go ok">${T.ok}</button></div>`;
   d.dataset.id = p.id;

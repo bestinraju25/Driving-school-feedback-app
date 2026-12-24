@@ -10,7 +10,7 @@ Runs on the Cloudflare free plan: one Worker and one D1 database. No Supabase, n
 2. **Workers & Pages → Create → Import a repository** തുറന്ന് GitHub connect ചെയ്യുക.
 3. ഈ repository തിരഞ്ഞെടുക്കുക. Project name `alfa-feedback` എന്നുതന്നെ വേണം. മറ്റൊന്നും മാറ്റാതെ **Deploy** അമർത്തുക. Database തനിയെ ഉണ്ടാകും.
 4. **ഉടനെ** കിട്ടിയ link-ന്റെ അവസാനം `/admin` ചേർത്ത് തുറന്ന് owner password ഉണ്ടാക്കുക. ആദ്യം തുറക്കുന്ന ആൾക്കാണ് password ഉണ്ടാക്കാൻ കഴിയുക.
-5. **Manage → Instructors**-ൽ രണ്ട് two-wheeler instructor-മാരുടെ പേരും എല്ലാവരുടെയും photo-യും ചേർക്കുക.
+5. **Manage → People and office**-ൽ രണ്ട് two-wheeler instructor-മാരുടെ പേരും എല്ലാവരുടെയും photo-യും ചേർക്കുക.
 6. `/admin` ഇല്ലാത്ത link വിദ്യാർത്ഥികൾക്ക് അയക്കുക.
 
 ## Deploying (English)

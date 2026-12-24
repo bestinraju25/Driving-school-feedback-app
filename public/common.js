@@ -13,7 +13,12 @@ const FIGURES = {
   office: '<path d="M18 120V34l42-20v106zM64 120V52l38 12v56z"/><path class="hole" d="M29 48h9v11h-9zM45 42h8v13h-8zM29 71h9v11h-9zM45 68h8v12h-8zM29 94h9v11h-9zM45 93h8v12h-8zM75 72h7v10h-7zM88 76h6v9h-6zM75 94h7v26h-7z"/>',
 };
 const portrait = p => p.photo ? `<img class="portrait${p.cut ? '' : ' framed'}" src="${esc(p.photo)}" alt="">` : `<svg class="portrait" viewBox="0 0 120 120" aria-hidden="true">${FIGURES[p.office ? 'office' : 'person']}</svg>`;
-const card = (p, chips, attrs, foot = '') => `<button class="card glass" ${attrs}><span class="pose">${portrait(p)}</span><span class="about"><span class="pills">${chips}</span><b>${esc(p.name)}</b><small>${esc(p.role)}</small>${foot}</span></button>`;
+// What people teach: English, Malayalam.
+const KINDS = { '4W': ['Car', 'കാർ'], '2W': ['Two-wheeler', 'ടൂവീലർ'], '3W': ['Auto-rickshaw', 'ഓട്ടോ'], HV: ['Heavy vehicle', 'ഹെവി'] };
+const kinds = p => (p.category || '').split(',').filter(k => KINDS[k]);
+const kindPills = (p, l = 0) => kinds(p).map(k => `<i>${KINDS[k][l]}</i>`).join('');
+const roleOf = (p, l = 0) => p.role || (kinds(p).length ? ['Instructor', 'പരിശീലകൻ'] : ['Staff', 'സ്റ്റാഫ്'])[l];
+const card = (p, chips, attrs, foot = '') => `<button class="card glass" ${attrs}><span class="pose">${portrait(p)}</span><span class="about"><span class="pills">${chips}</span><b>${esc(p.name)}</b><small>${esc(roleOf(p))}</small>${foot}</span></button>`;
 
 // "open" pages show the photograph; the others are light and plain.
 const view = open => {
