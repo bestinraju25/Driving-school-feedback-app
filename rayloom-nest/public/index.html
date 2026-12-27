@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rayloom Nest</title>
+<meta name="description" content="Rayloom Nest: handpicked bedsheets and home décor. Order online.">
+<link rel="icon" href="/logo.png"><meta property="og:title" content="Rayloom Nest"><meta property="og:description" content="Handpicked bedsheets and home décor. Order online.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141811);--ink:light-dark(#20251a,#f1f2ea);--soft:light-dark(#e6e9dd,#232a1d);--line:light-dark(#84897a,#7d846f);--red:light-dark(#96191f,#f0898a);--olive:#39422d;--btn:#96191f;--pad:max(20px,calc((100% - 1200px)/2),4vw)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 Urbanist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1;letter-spacing:-.035em;margin:0;text-wrap:balance}
+h2{font-size:clamp(38px,6vw,76px)}h3{font-size:26px;letter-spacing:-.02em}p{margin:0;max-width:56ch}img{display:block;max-width:100%}
+.band{padding:clamp(64px,9vw,130px) var(--pad)}
+button,.btn{font:700 16px/1.2 Urbanist,system-ui,sans-serif;min-height:50px;padding:14px 24px;border:0;border-radius:99px;background:var(--btn);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.plain{background:none;color:inherit;border:1.5px solid currentColor}.white{background:#fff;color:#20251a}
+.qty{display:flex;align-items:center;justify-content:space-between;border:1.5px solid var(--line);border-radius:99px}.qty button{width:50px;padding:0;background:none;color:inherit;font-size:24px}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{position:fixed;inset:12px var(--pad) auto;z-index:9;background:#20271af0;color:#fff;border-radius:99px;display:flex;align-items:center;gap:22px;padding:7px 8px}
+header img{width:46px}header b{font-size:19px;margin:0 auto 0 -10px}header a{color:#fff;text-decoration:none}header .nav{padding:12px 0}header .btn{min-height:46px;padding:10px 18px}
+#story{height:100vh;height:100svh;position:relative}
+#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:clip;background:#39422d;color:#fff;perspective:1000px}
+#stage canvas,#still{position:absolute;inset:0;width:100%;height:100%}#still{object-fit:cover;opacity:.45}
+.panel{position:absolute;inset:0 var(--pad);display:grid;align-content:center;justify-items:start;gap:20px;max-width:560px;will-change:transform,opacity;transform-style:preserve-3d}
+.panel~.panel{visibility:hidden}
+.panel h1,.panel h2{font-size:clamp(46px,8.4vw,116px);line-height:.92}.panel p{font-size:19px;max-width:34ch}
+.panel .slot{width:230px}.panel .slot button{color:#20251a}.panel .slot>button{width:100%;background:#fff}.panel .qty{background:#fff;color:#20251a;border-color:#fff}.panel :focus-visible,header :focus-visible{outline-color:#fff}
+#bar{position:absolute;right:16px;top:32%;height:36%;width:3px;background:#fff4;border-radius:3px}#bar i{display:block;height:100%;background:#fff;border-radius:3px;transform:scaleY(0);transform-origin:top}
+@media(max-width:760px){header{inset-inline:12px}header .nav{display:none}.panel{align-content:end;padding-bottom:34px;gap:12px}.panel p{font-size:17px}}
+</style>
+<header><img src="/logo.png" alt=""><b>Rayloom Nest</b><a class="nav" href="#shop">Shop</a><a class="nav" href="#how">How to order</a><a class="btn" href="#order">Basket (<span id="count">0</span>)</a></header>
+<main>
+<section id="story"><div id="stage"><img id="still" src="/seed/hero.jpg" alt="">
+<div class="panel"><h1>Sheets that change the room</h1><p>Handpicked collections for beautiful homes. Scroll to turn the cloth and see each print.</p><a class="btn white" href="#shop">Shop everything</a></div>
+<div id="bar"><i></i></div></div></section>
+
+<style>
+#shop{display:grid;gap:clamp(28px,4vw,52px)}#cats{display:flex;flex-wrap:wrap;gap:10px}#cats button{background:none;color:inherit;border:1.5px solid var(--line);padding:11px 20px}#cats [aria-pressed=true]{background:var(--olive);color:#fff;border-color:var(--olive)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.rise{--p:0;perspective:1100px}.rise>*{transform:translate3d(0,calc(var(--p)*var(--d,120px)),calc(var(--p)*-260px)) rotateX(calc(var(--p)*-38deg)) rotateY(calc(var(--p)*var(--y,0deg)));transform-origin:50% 100%}
+.item{display:grid;gap:10px}.tile{overflow:hidden;border-radius:22px;aspect-ratio:4/5;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out}
+.tile img{width:100%;height:116%;object-fit:cover;transform:translateY(calc(var(--s,0)*-7%))}
+.price{font-weight:700;font-size:19px;color:var(--red)}.price s{color:var(--ink);opacity:.65;font-weight:500;margin-left:8px}.item h3 button{all:unset;cursor:pointer}.item h3 button:focus-visible{outline:3px solid var(--red)}.tile{cursor:pointer}.meta{font-size:15px}.item .slot>button{width:100%}
+@media(max-width:760px){.grid{grid-template-columns:1fr;gap:44px}.tile{aspect-ratio:1}}
+</style>
+<section class="band" id="shop"><h2>Shop the collection</h2><div id="cats" hidden></div><div class="grid" id="items"></div></section>
+
+<style>
+#decor{background:#96191f;color:#fff;display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,6vw,90px);align-items:center;overflow:clip}
+#decor>div:last-child{display:grid;gap:22px;justify-items:start}
+.scene{--s:0;position:relative;aspect-ratio:1;perspective:1000px}.scene img{position:absolute;object-fit:cover;border-radius:22px}
+.scene img:first-child{width:74%;height:86%;left:0;top:7%;transform:translate3d(0,calc(var(--s)*70px),-60px) rotateY(calc(10deg + var(--s)*14deg))}
+.scene img:last-child{width:46%;height:50%;right:3%;bottom:7%;transform:translate3d(0,calc(var(--s)*-150px),90px) rotateY(calc(-12deg - var(--s)*12deg)) rotateZ(calc(var(--s)*-7deg));box-shadow:-18px 26px 40px #4a070bb0}
+@media(max-width:760px){#decor{grid-template-columns:1fr}}
+</style>
+<section class="band" id="decor"><div class="scene" data-s><img src="/seed/decor.jpg" alt="Ring vase, lit candle, textured cushion and a wrapped gift"><img src="/seed/gift.jpg" alt="Rayloom Nest fabric packaging printed with Packed with gratitude"></div><div><h2>Looking for home décor?</h2><p>Seen a cushion, vase or gift on our Instagram? Message us there and we’ll tell you if it’s available.</p><a class="btn white" href="https://ig.me/m/rayloom_nest" target="_blank" rel="noopener">Message us on Instagram</a></div></section>
+
+<style>
+#how{background:var(--soft)}#how>h2{margin-bottom:clamp(28px,4vw,52px)}
+.card{--o:0;position:sticky;top:calc(96px + var(--i)*18px);perspective:1200px;padding-bottom:26px}
+.card>div{min-height:min(54vh,430px);border-radius:28px;color:#fff;padding:clamp(26px,5vw,60px);display:grid;grid-template-columns:3fr 2fr;gap:30px;align-items:center;transform-origin:50% 0;transform:translateZ(calc(var(--o)*-140px)) rotateX(calc(var(--o)*-9deg))}
+.card h3{font-size:clamp(32px,5.2vw,64px);margin-bottom:16px}.card svg{width:100%;max-height:270px}
+@media(max-width:600px){.card>div{grid-template-columns:1fr;align-content:space-between}.card svg{max-height:170px}}
+</style>
+<section class="band" id="how"><h2>Order in three steps</h2>
+<div class="card" style="--i:0"><div style="background:#39422d"><div><h3>Fill your basket</h3><p>Choose what you like and how many you need.</p></div><svg viewBox="0 0 240 200" aria-hidden="true"><path d="M70 80C70 15 170 15 170 80" fill="none" stroke="#fff" stroke-width="9"/><path d="M48 92l62-34 58 34z" fill="#f4f1ea"/><path d="M110 58l18 34h40z" fill="#96191f"/><path d="M28 88h184l-20 98H48z" fill="#aab48f"/><path d="M150 88h62l-20 98h-42z" fill="#8d9873"/></svg></div></div>
+<div class="card" style="--i:1"><div style="background:#96191f"><div><h3>Pay your way</h3><p>Fill in your address, then choose how to pay.</p></div><svg viewBox="0 0 240 200" aria-hidden="true"><rect x="66" y="6" width="108" height="188" rx="18" fill="#20251a"/><rect x="74" y="16" width="92" height="168" rx="11" fill="#fff"/><circle cx="120" cy="82" r="30" fill="#39422d"/><path d="M106 83l10 10 19-21" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 130h56M102 146h36" stroke="#b9bfa9" stroke-width="7" stroke-linecap="round"/></svg></div></div>
+<div class="card" style="--i:2"><div style="background:#154632"><div><h3>We pack and send</h3><p>Follow your order on its own page, from packing to delivery.</p></div><svg viewBox="0 0 240 200" aria-hidden="true"><path d="M30 74l90-40 90 40-90 42z" fill="#e6c9a0"/><path d="M30 74l90 42v78l-90-42z" fill="#c79f6b"/><path d="M210 74l-90 42v78l90-42z" fill="#a97f4d"/><path d="M67 57l90 42v78l18-8V91L85 49z" fill="#96191f"/></svg></div></div>
+</section>
+<style>#order{display:grid;grid-template-columns:1fr 1fr;gap:clamp(36px,5vw,72px);align-items:start}#order>*{display:grid;gap:16px}#order h2{margin-bottom:8px}
+.row{display:grid;grid-template-columns:64px 1fr 128px;gap:14px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}.row img{width:64px;height:76px;object-fit:cover;border-radius:10px}.row b{display:block}.row .qty button{width:42px}
+#sum{display:grid;gap:6px;margin:0}#sum div{display:flex;justify-content:space-between}#sum dd{margin:0}#sum .t{font-weight:700;font-size:24px;padding-top:8px}
+label{display:grid;gap:6px;font-weight:600}input,textarea{font:500 16px/1.4 Urbanist,system-ui,sans-serif;width:100%;min-height:50px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:14px}[aria-invalid=true]{border-color:var(--red);border-width:2px}#err{color:var(--red);font-weight:700}#err:empty{display:none}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}legend{font-weight:600;padding:0 0 8px}.pay{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;cursor:pointer}.pay input{width:20px;min-height:20px;height:20px;margin:0;accent-color:#96191f}.pay span{font-weight:500;font-size:15px;display:block}.pay:has(:checked){border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+#view{border:0;border-radius:24px;padding:0;width:min(940px,calc(100% - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}#view::backdrop{background:#0c0f08c0}#view>div{display:grid;grid-template-columns:1fr 1fr}#gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}#gal img{flex:0 0 100%;width:100%;aspect-ratio:4/5;object-fit:cover;scroll-snap-align:start}#info{display:grid;gap:14px;align-content:center;padding:32px;white-space:pre-line}#info h2{font-size:38px}#info .slot>button{width:100%}#x{position:absolute;right:12px;top:12px;width:48px;padding:0;font-size:24px;background:#20271a}
+@media(max-width:760px){#order,#view>div{grid-template-columns:1fr}#gal img{aspect-ratio:1}#info{padding:22px}}</style>
+<section class="band" id="order">
+<div><h2>Your basket</h2><div id="basket" style="display:grid;gap:14px"></div><dl id="sum"></dl></div>
+<form id="form" novalidate><h2>Delivery and payment</h2>
+<label>Full name<input id="buyer" autocomplete="name" maxlength="80"></label>
+<label>Mobile number<input id="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"></label>
+<label>House, street and area<textarea id="street" rows="3" autocomplete="street-address" maxlength="400"></textarea></label>
+<div class="two"><label>Town and state<input id="town" maxlength="120"></label><label>PIN code<input id="postal" inputmode="numeric" autocomplete="postal-code" maxlength="7"></label></div>
+<label>Note or gift message (optional)<textarea id="note" rows="2" maxlength="500"></textarea></label>
+<fieldset id="pay"><legend>How would you like to pay?</legend><div id="ways" style="display:grid;gap:10px"></div></fieldset>
+<p id="err" role="alert"></p><button id="go">Place order</button></form></section>
+<dialog id="view" aria-label="Item"><button id="x" aria-label="Close">×</button><div><div id="gal"></div><div id="info"></div></div></dialog>
+</main>
+<style>footer{background:#39422d;color:#fff;display:grid;gap:18px;overflow:clip}footer b{font-size:clamp(52px,14.5vw,210px);line-height:.95;letter-spacing:-.055em;font-weight:600;white-space:nowrap;transform:translateX(calc(var(--s,0)*16%))}footer div{display:flex;flex-wrap:wrap;gap:6px 28px;justify-content:space-between;align-items:center}footer a{color:#fff;padding:10px 0}</style>
+<footer class="band" style="padding-block:60px 30px" data-s><b>Rayloom Nest</b><div><span id="contact">Woven with care, made for home.</span><a href="/policies">Delivery, returns and privacy</a><a href="https://www.instagram.com/rayloom_nest" target="_blank" rel="noopener">@rayloom_nest on Instagram</a></div></footer>
+
+<script src="/vendor/three.min.js"></script>
+<script src="/scene.js"></script>
+<script src="/pay.js"></script>
+<script src="/shop.js"></script>
+
+</body></html>

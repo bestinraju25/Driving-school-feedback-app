@@ -1,0 +1,38 @@
+# Puts every change on the rayloom-nest branch online: first the shop, then its public address.
+# Needs one repository secret, CLOUDFLARE_API_TOKEN, with edit access to Workers Scripts, Pages and D1.
+name: Deploy
+on:
+  push:
+    branches: [rayloom-nest]
+permissions:
+  contents: read
+concurrency: rayloom-nest
+defaults:
+  run:
+    working-directory: rayloom-nest
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 9633149c1f39ccbf0653a94530e324a2
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the token
+        run: test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::The secret CLOUDFLARE_API_TOKEN is missing."; exit 1; }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - name: Shop
+        run: npx wrangler deploy
+      - name: Address
+        working-directory: rayloom-nest/pages-link
+        run: |
+          npx wrangler pages project list | grep -qw rayloom-nest || npx wrangler pages project create rayloom-nest --production-branch main
+          npx wrangler pages deploy --branch main
+      - name: Check that it answers
+        run: |
+          for i in $(seq 12); do curl -sf https://rayloom-nest.pages.dev/api/shop | grep -q '"products"' && exit 0; sleep 10; done
+          exit 1

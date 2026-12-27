@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/logo.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700&family=Noto+Sans+Malayalam:wght@400;500&display=swap"><link rel="stylesheet" href="/page.css">
+<title>Your order | Rayloom Nest</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"></head><body>
+<header><a href="/"><img src="/logo.png" alt="">Rayloom Nest</a></header>
+<style>#steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;list-style:none;padding:0;margin:0}#steps li{border-top:6px solid var(--soft);padding-top:9px;font-size:15px}#steps .on{border-color:#96191f;font-weight:700}#qr svg{width:210px;height:210px;background:#fff;border-radius:14px;display:block}</style>
+<main id="m"><p>Loading your order…</p></main>
+<script src="/vendor/qrcode.js"></script><script src="/pay.js"></script>
+<script>{
+const $=i=>document.getElementById(i),rs=n=>'₹'+n.toLocaleString('en-IN'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),base='/api/orders/'+location.pathname.split('/')[2];
+async function api(u,b){const r=await fetch(u,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{}),d=await r.json();if(!r.ok)throw Error(d.error);return d}
+function show(o){
+ const S=['new','packed','shipped','delivered'],at=S.indexOf(o.status),closed=at<0;
+ const head=o.status==='cancelled'?'This order was cancelled':o.status==='expired'?'This order was not paid':o.pay==='paid'?'Thank you, your payment is in':o.pay==='claimed'?'Thank you, we are checking your payment':o.method==='cod'?'Thank you, your order is placed':'Order saved. Please pay to confirm';
+ const link=o.upi&&`upi://pay?pa=${encodeURIComponent(o.upi.id)}&pn=${encodeURIComponent(o.upi.name)}&am=${o.total}.00&cu=INR&tn=${encodeURIComponent('Order RN'+o.no)}`;
+ const c=[o.contact.whatsapp&&`<a class="btn plain" target="_blank" rel="noopener" href="https://wa.me/${o.contact.whatsapp}?text=${encodeURIComponent('Hi, about my order RN'+o.no)}">WhatsApp us</a>`,`<a class="btn plain" target="_blank" rel="noopener" href="https://ig.me/m/rayloom_nest">Message on Instagram</a>`].filter(Boolean).join('');
+ $('m').innerHTML=`<div style="display:grid;gap:12px"><h1>${head}</h1><p>Order RN${o.no}. Keep this page's link to follow your order.</p></div>
+ ${closed?'':`<ol id="steps">${['Placed','Packed','Shipped','Delivered'].map((t,i)=>`<li class="${i<=at?'on':''}">${t}</li>`).join('')}</ol>`}${o.tracking?`<div class="box"><h2>Tracking</h2><p>${esc(o.tracking)}</p></div>`:''}
+ ${o.upi?`<div class="box"><h2>${o.pay==='claimed'?'Payment details sent':'Pay '+rs(o.total)+' by UPI'}</h2>${o.pay==='claimed'?`<p>Reference ${esc(o.utr)}. We will confirm once we see the payment.</p>`:`<div class="acts" style="gap:22px;align-items:center"><div id="qr"></div><div style="display:grid;gap:12px;flex:1 1 220px"><p>Scan with any UPI app, or pay to <b>${esc(o.upi.id)}</b></p><a class="btn" href="${esc(link)}">Open UPI app</a></div></div><form id="u" style="display:grid;gap:12px"><label>UPI reference number (UTR)<input id="utr" inputmode="numeric" autocomplete="off" maxlength="30"><span class="hint">Your payment app shows this 12-digit number after you pay.</span></label><p class="err" id="e" role="alert"></p><button>I have paid</button></form>`}</div>`:''}
+ ${o.rzp?`<div class="box"><h2>Pay ${rs(o.total)}</h2><p>We hold your items for about 30 minutes. If you have already paid, this page updates by itself.</p><p class="err" id="e" role="alert"></p><button id="p">Pay now</button></div>`:''}
+ <div class="box">${o.items.map(i=>`<div class="line"><span>${esc(i.name)} × ${i.qty}</span><span>${rs(i.price*i.qty)}</span></div>`).join('')}<div class="line"><span>Delivery</span><span>${o.delivery?rs(o.delivery):'Free'}</span></div><div class="line big"><span>Total</span><span>${rs(o.total)}</span></div>${o.method==='cod'&&!closed?'<p>Cash on delivery</p>':''}</div>
+ <div class="acts">${c}<a class="btn plain" href="/">Back to the shop</a></div>`;
+ if($('qr')){const q=qrcode(0,'M');q.addData(link);q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:3})}
+ if($('u'))$('u').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(b)b.disabled=true;try{show(await api(base+'/utr',{utr:$('utr').value}));scrollTo(0,0)}catch(x){$('e').textContent=x.message;if(b)b.disabled=false}};
+ if($('p'))$('p').onclick=async()=>{try{await payOnline(o);load()}catch(x){$('e').textContent=x.message}};
+}
+async function load(){try{let o=await api(base);if(o.rzp)o=await api(base+'/check',{});show(o);return o}catch(x){$('m').innerHTML=`<h1>Order not found</h1><p>${esc(x.message)}</p><div class="acts"><a class="btn" href="/">Go to the shop</a></div>`}}
+load().then(o=>{if(o?.rzp){let n=0;const t=setInterval(async()=>{if(++n>8)return clearInterval(t);const x=await api(base+'/check',{}).catch(()=>{});if(x&&!x.rzp){clearInterval(t);show(x)}},8000)}});
+}</script></body></html>

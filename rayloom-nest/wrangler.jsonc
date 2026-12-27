@@ -1,0 +1,10 @@
+{
+  "name": "rayloom-nest",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-01-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "rayloom-nest" }],
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/img/*", "/order/*"] },
+  // Every 15 minutes: confirm online payments and free the stock of unpaid orders.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/logo.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700&family=Noto+Sans+Malayalam:wght@400;500&display=swap"><link rel="stylesheet" href="/page.css">
+<title>Delivery, returns and privacy | Rayloom Nest</title></head><body>
+<header><a href="/"><img src="/logo.png" alt="">Rayloom Nest</a></header>
+<main><h1>Delivery, returns and privacy</h1>
+<section class="box"><h2>Delivery</h2><p id="shipping">Message us before ordering if you need to know the delivery time.</p></section>
+<section class="box"><h2>Returns and refunds</h2><p id="returns">Message us about any problem with your order.</p></section>
+<section class="box"><h2>Privacy</h2><p>When you order, we keep your name, mobile number, address and what you bought, so that we can pack, deliver and help with your order. Online payments are handled by Razorpay, and we never see your card or bank details. We share your address only with the courier that delivers your order. Your basket and address are also saved in your own browser to save you typing. To have your details removed, contact us.</p></section>
+<section class="box"><h2>Contact</h2><p id="contact"></p><div class="acts"><a class="btn plain" href="https://www.instagram.com/rayloom_nest" target="_blank" rel="noopener">@rayloom_nest on Instagram</a></div></section></main>
+<script>fetch('/api/shop').then(r=>r.json()).then(s=>{const g=i=>document.getElementById(i);for(const k of['shipping','returns'])if(s[k])g(k).textContent=s[k];g('contact').textContent=['Rayloom Nest',s.address,s.phone,s.email].filter(Boolean).join('\n')})</script></body></html>
