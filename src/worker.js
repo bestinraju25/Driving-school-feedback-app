@@ -3,7 +3,7 @@
 const KEY_HASH = '__KEY_HASH__';
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
-const FIELDS = { mother_ml: 40, father_ml: 40, mother_en: 40, father_en: 40, date: 60, place: 120, note: 300 };
+const FIELDS = { mother_ml: 40, father_ml: 40, mother_en: 40, father_en: 40, date: 60, place: 120, note: 300, qr_line: 60 };
 let ready;
 const setup = db => ready ??= db.batch([
   db.prepare('CREATE TABLE IF NOT EXISTS guesses (id TEXT PRIMARY KEY, guest TEXT NOT NULL, guess TEXT NOT NULL, boy TEXT NOT NULL, girl TEXT NOT NULL, wish TEXT NOT NULL, at INTEGER NOT NULL)'),

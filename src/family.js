@@ -4,6 +4,7 @@ const m = document.querySelector('#m');
 let key = location.hash.slice(1); try { if (key) localStorage.setItem('family', key); else key = localStorage.getItem('family') || ''; } catch { }
 history.replaceState(null, '', location.pathname);
 const api = async (path = '', method = 'GET', body) => { const r = await fetch('/api/family' + path, { method, headers: { 'x-key': key }, body: body && JSON.stringify(body) }); if (!r.ok) throw Error(r.status); return r.json(); };
+const QR_LINE = 'Scan to guess: boy or girl?';
 const NAME = { boy: 'ആൺകുഞ്ഞ്', girl: 'പെൺകുഞ്ഞ്' };
 const save = (name, blob) => { const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 async function poster(info) {
@@ -18,7 +19,7 @@ async function poster(info) {
   const line = (s, y, size, w) => { do x.font = `${w} ${size}px "Baloo Chettan 2"`; while (x.measureText(s).width > 960 && (size -= 4) > 20); x.fillText(s, 540, y); };
   const both = [info.mother_ml || info.mother_en, info.father_ml || info.father_en].filter(Boolean).join(' & ');
   line('MOM TO BEE!', 135, 130, 800); line(both ? `${both}, 7th Month Ceremony` : '7th Month Ceremony', 215, 52, 600);
-  line('ആണോ പെണ്ണോ? സ്കാൻ ചെയ്ത് ഊഹിക്കൂ', 1396, 62, 800);
+  line(info.qr_line || QR_LINE, 1396, 66, 800);
   return c;
 }
 function remover(text, path) { // the second tap within four seconds deletes
@@ -28,8 +29,8 @@ function remover(text, path) { // the second tap within four seconds deletes
 }
 async function draw() {
   let d; try { d = await api(); } catch (e) { m.replaceChildren(el('h1', { textContent: 'തുറക്കാനായില്ല' }), el('p', { textContent: e.message === '403' ? 'വീട്ടുകാർക്കുള്ള സ്വകാര്യ ലിങ്ക് മുഴുവനായി തുറക്കുക.' : 'ഇന്റർനെറ്റ് നോക്കി പേജ് വീണ്ടും തുറക്കുക.' })); return; }
-  const inp = (k, label, ph = '') => el('label', {}, label, el('input', { name: k, value: d.info[k] || '', placeholder: ph, maxLength: k === 'note' ? 300 : k === 'place' ? 120 : 40 }));
-  const msg = el('p', { role: 'status' }), form = el('form', {}, el('div', { className: 'two' }, inp('mother_ml', 'അമ്മയുടെ പേര്'), inp('father_ml', 'അച്ഛന്റെ പേര്'), inp('mother_en', 'അമ്മ (English)'), inp('father_en', 'അച്ഛൻ (English)')), inp('date', 'തീയതിയും സമയവും'), inp('place', 'സ്ഥലം'), inp('note', 'മറ്റെന്തെങ്കിലും'), el('div', { className: 'row' }, el('button', { className: 'go', textContent: 'സേവ് ചെയ്യാം' })), msg);
+  const inp = (k, label, ph = '') => el('label', {}, label, el('input', { name: k, value: d.info[k] || '', placeholder: ph, maxLength: { note: 300, place: 120, date: 60, qr_line: 60 }[k] || 40 }));
+  const msg = el('p', { role: 'status' }), form = el('form', {}, el('div', { className: 'two' }, inp('mother_ml', 'അമ്മയുടെ പേര്'), inp('father_ml', 'അച്ഛന്റെ പേര്'), inp('mother_en', 'അമ്മ (English)'), inp('father_en', 'അച്ഛൻ (English)')), inp('date', 'തീയതിയും സമയവും'), inp('place', 'സ്ഥലം'), inp('note', 'മറ്റെന്തെങ്കിലും'), inp('qr_line', 'QR-ന്റെ താഴത്തെ വരി', QR_LINE), el('div', { className: 'row' }, el('button', { className: 'go', textContent: 'സേവ് ചെയ്യാം' })), msg);
   form.onsubmit = async e => { e.preventDefault(); try { d.info = await api('', 'PUT', Object.fromEntries(new FormData(form))); msg.textContent = 'സേവ് ചെയ്തു.'; sheet.replaceWith(sheet = await poster(d.info)); } catch { msg.textContent = 'സേവ് ആയില്ല. വീണ്ടും അമർത്തൂ.'; } };
   const top = Math.max(1, d.boy, d.girl), jars = el('div', { className: 'jars' }, ...['boy', 'girl'].map(g => { const i = el('i'); i.style.height = d[g] / top * 84 + '%'; return el('div', { className: g[0] + ' mid' }, el('div', { className: 'jar' }, i, el('b', { textContent: d[g] })), NAME[g]); }));
   const wall = el('ul', { className: 'wall' }, ...['boy', 'girl'].flatMap(g => d[g + 'Names'].map(n => el('li', { className: g[0], textContent: n.n > 1 ? `${n.name} ×${n.n}` : n.name })))); wall.style.justifyContent = 'start';
