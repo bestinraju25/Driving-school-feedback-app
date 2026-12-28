@@ -15,7 +15,7 @@ function stripeTexture() {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
 }
 
-function makeBee({ jasmine = false, asleep = false } = {}) {
+export function makeBee({ jasmine = false, asleep = false } = {}) {
   const g = new T.Group(), ball = new T.SphereGeometry(1, 28, 20);
   const dark = std('#3b1c06', { roughness: .4 }), yellow = std('#ffc62b');
   // The body lies along z, with the face toward +z.
@@ -63,7 +63,7 @@ function palm(x, y, z, h, lean) {
   return g;
 }
 
-function hexRing(R, depth) {
+export function hexRing(R, depth) {
   const s = new T.Shape(), h = new T.Path();
   for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * R, Math.sin(a) * R); h[i ? 'lineTo' : 'moveTo'](Math.cos(a) * R * .8, Math.sin(a) * R * .8); }
   s.closePath(); h.closePath(); s.holes.push(h);

@@ -11,6 +11,7 @@ if (demo) {
   fs.rmSync('dist', { recursive: true, force: true }); fs.mkdirSync('dist/f', { recursive: true });
   for (const f of await run('src/all.css', { loader: { '.woff2': 'file', '.woff': 'empty' }, assetNames: 'f/[name]-[hash]', publicPath: '/' })) fs.writeFileSync(f.path.endsWith('.css') ? 'dist/f/all.css' : f.path, f.contents);
   for (const n of ['main', 'family']) for (const f of await run(`src/${n}.js`)) fs.writeFileSync(`dist/f/${n}.js`, f.contents);
+  fs.copyFileSync('src/poster.jpg', 'dist/f/poster.jpg');
   const v = Date.now().toString(36);
   for (const [n, j] of [['index', 'main'], ['family', 'family']]) fs.writeFileSync(`dist/${n}.html`, rd(`src/${n}.html`).replace('<!--CSS-->', `<link rel="stylesheet" href="/f/all.css?${v}">`).replace('<!--JS-->', `<script type="module" src="/f/${j}.js?${v}"></script>`));
   fs.writeFileSync('dist/_worker.js', rd('src/worker.js').replace('__KEY_HASH__', hash));

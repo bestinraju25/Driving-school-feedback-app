@@ -4,22 +4,18 @@ const m = document.querySelector('#m');
 let key = location.hash.slice(1); try { if (key) localStorage.setItem('family', key); else key = localStorage.getItem('family') || ''; } catch { }
 history.replaceState(null, '', location.pathname);
 const api = async (path = '', method = 'GET', body) => { const r = await fetch('/api/family' + path, { method, headers: { 'x-key': key }, body: body && JSON.stringify(body) }); if (!r.ok) throw Error(r.status); return r.json(); };
-const QR_LINE = 'Scan to guess: boy or girl?';
+const QR_LINE = 'Scan to name our little bee';
 const NAME = { boy: 'ആൺകുഞ്ഞ്', girl: 'പെൺകുഞ്ഞ്' };
 const save = (name, blob) => { const a = el('a', { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-async function poster(info) {
-  const c = el('canvas', { id: 'qr', width: 1080, height: 1440 }), x = c.getContext('2d'), q = document.createElement('canvas');
-  await Promise.all([document.fonts.load('800 80px "Baloo Chettan 2"', 'Aഅ'), document.fonts.load('600 40px "Baloo Chettan 2"', 'Aഅ')]);
-  x.fillStyle = '#ffb71b'; x.fillRect(0, 0, 1080, 1440);
-  const hex = (cx, cy, r) => { x.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } x.closePath(); };
-  x.strokeStyle = '#ffd257'; x.lineWidth = 10; for (let j = -1; j < 14; j++) for (let i = -1; i < 9; i++) { hex((i + (j & 1) * .5) * 139, j * 120, 80); x.stroke(); }
-  hex(540, 800, 520); x.fillStyle = '#fff8df'; x.fill(); x.strokeStyle = '#3b1c06'; x.lineWidth = 16; x.stroke();
-  await QR.toCanvas(q, location.origin + '/', { width: 640, margin: 2, errorCorrectionLevel: 'M', color: { dark: '#2a1203', light: '#ffffff' } }); x.drawImage(q, 220, 480, 640, 640);
-  x.fillStyle = '#3b1c06'; x.textAlign = 'center';
-  const line = (s, y, size, w) => { do x.font = `${w} ${size}px "Baloo Chettan 2"`; while (x.measureText(s).width > 960 && (size -= 4) > 20); x.fillText(s, 540, y); };
+async function poster(info) { // the 3D picture is ready made (art/); the words and the code are drawn on it
+  const c = el('canvas', { id: 'qr', width: 2100, height: 2800 }), x = c.getContext('2d'), q = document.createElement('canvas'), pic = el('img', { src: '/f/poster.jpg?3' });
+  await Promise.all([pic.decode(), document.fonts.load('800 80px "Baloo Chettan 2"', 'Aഅ'), document.fonts.load('600 40px "Baloo Chettan 2"', 'Aഅ')]);
+  x.drawImage(pic, 0, 0, 2100, 2800); x.textAlign = 'center';
+  await QR.toCanvas(q, location.origin + '/', { width: 1120, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#2a1203', light: '#fffaf0' } }); x.drawImage(q, 490, 990, 1120, 1120);
+  const line = (s, y, size, w, color, max) => { x.fillStyle = color; do x.font = `${w} ${size}px "Baloo Chettan 2"`; while (x.measureText(s).width > max && (size -= 6) > 30); x.fillText(s, 1050, y); };
   const both = [info.mother_ml || info.mother_en, info.father_ml || info.father_en].filter(Boolean).join(' & ');
-  line('MOM TO BEE!', 135, 130, 800); line(both ? `${both}, 7th Month Ceremony` : '7th Month Ceremony', 215, 52, 600);
-  line(info.qr_line || QR_LINE, 1396, 66, 800);
+  line('MOM TO BEE!', 325, 270, 800, '#3b1c06', 1560); line(both ? `${both}, 7th Month Ceremony` : '7th Month Ceremony', 455, 100, 600, '#3b1c06', 1560);
+  line(info.qr_line || QR_LINE, 2672, 116, 800, '#fff3cf', 1560);
   return c;
 }
 function remover(text, path) { // the second tap within four seconds deletes
