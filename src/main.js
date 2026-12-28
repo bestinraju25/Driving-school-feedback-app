@@ -1,4 +1,5 @@
 import { startScene } from './scene.js';
+import { makeSound } from './sound.js';
 
 const $ = s => document.querySelector(s);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
@@ -9,8 +10,8 @@ const TEXT = {
     q1: 'വരുന്നത് ആരാണെന്ന് ഊഹിക്കാമോ?', boy: 'ആൺകുഞ്ഞ്', girl: 'പെൺകുഞ്ഞ്',
     q2: 'ഹായ്! ഞാൻ ബേബി ബോയ് ബീ. എനിക്ക് എന്ത് പേരിടും?', q3: 'ഇനി എന്റെ ഊഴം! ഞാൻ ബേബി ഗേൾ ബീ. എനിക്കും ഒരു പേര് പറയാമോ?', nice: n => `${n}! ഹായ്, നല്ല പേര്!`, name: 'നിങ്ങൾ നിർദ്ദേശിക്കുന്ന പേര്', nameHint: 'പേര് എഴുതൂ',
     q4: 'ഞാനാണ് ആ കുഞ്ഞുതേനീച്ച! ആശംസ തരാമോ?', you: 'നിങ്ങളുടെ പേര്', wish: 'ആശംസ (വേണമെങ്കിൽ മാത്രം)',
-    next: 'അടുത്തത്', skip: 'പേര് തോന്നുന്നില്ല', back: 'പിന്നോട്ട്', send: 'അയയ്ക്കാം', sending: 'അയയ്ക്കുന്നു', needYou: 'നിങ്ങളുടെ പേര് എഴുതൂ.', fail: 'അയയ്ക്കാനായില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും അമർത്തൂ.',
-    thanks: n => `നന്ദി, ${n}!`, tally: 'എല്ലാവരുടെയും ഊഹം ഇതുവരെ', wall: 'അതിഥികൾ നിർദ്ദേശിച്ച പേരുകൾ', change: 'എന്റെ ഉത്തരം മാറ്റാം', another: 'മറ്റൊരാൾക്ക് ഊഹിക്കാം', lang: 'English'
+    next: 'അടുത്തത്', skip: 'പേര് തോന്നുന്നില്ല', back: 'പിന്നോട്ട്', send: 'അയയ്ക്കാം', sending: 'അയയ്ക്കുന്നു', needYou: 'നിങ്ങളുടെ പേര് എഴുതൂ.', fail: 'അയയ്ക്കാനായില്ല. ഇന്റർനെറ്റ് നോക്കൂ.',
+    thanks: n => `നന്ദി, ${n}!`, mine: 'നിങ്ങളുടെ ഊഹം', ahead: (w, n) => `${w} ${n} വോട്ടിന് മുന്നിൽ!`, tie: 'രണ്ടും ഒപ്പത്തിനൊപ്പം!', boyNames: 'ആൺപേരുകൾ', girlNames: 'പെൺപേരുകൾ', none: 'ആരും പറഞ്ഞിട്ടില്ല', again: 'വീണ്ടും അയയ്ക്കാം', sound: 'ശബ്ദം', change: 'എന്റെ ഉത്തരം മാറ്റാം', another: 'മറ്റൊരാൾക്ക് ഊഹിക്കാം', lang: 'English'
   },
   en: {
     invite: 'With love, we invite you', ceremony: '7th Month Ceremony', hero: 'Welcome to our seventh month homecoming ceremony', fly: 'Fly to the hive',
@@ -18,8 +19,8 @@ const TEXT = {
     q1: 'Who do you think is coming?', boy: 'Baby boy', girl: 'Baby girl',
     q2: 'Hi! I’m the baby boy bee. What will you name me?', q3: 'My turn! I’m the baby girl bee. Can you name me too?', nice: n => `${n}! Ooh, I love it!`, name: 'Your suggestion', nameHint: 'Type a name',
     q4: 'I’m the little bee on the way! Do you have a wish for me?', you: 'Your name', wish: 'Your wish (optional)',
-    next: 'Next', skip: 'No name in mind', back: 'Back', send: 'Send', sending: 'Sending', needYou: 'Enter your name.', fail: 'Not sent. Check your internet and press Send again.',
-    thanks: n => `Thank you, ${n}!`, tally: 'Everyone’s guesses so far', wall: 'Names suggested by guests', change: 'Change my answer', another: 'Let someone else guess', lang: 'മലയാളം'
+    next: 'Next', skip: 'No name in mind', back: 'Back', send: 'Send', sending: 'Sending', needYou: 'Enter your name.', fail: 'Not sent yet. Check your internet.',
+    thanks: n => `Thank you, ${n}!`, mine: 'Your guess', ahead: (w, n) => `${w} leads by ${n}!`, tie: 'It’s a tie!', boyNames: 'Boy names', girlNames: 'Girl names', none: 'None yet', again: 'Send again', sound: 'Sound', change: 'Change my answer', another: 'Let someone else guess', lang: 'മലയാളം'
   }
 };
 const newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -36,6 +37,7 @@ async function call(path, opt) {
   const r = await fetch(path, { signal: AbortSignal.timeout(12000), ...opt }); if (!r.ok) throw Error(r.status); return r.json();
 }
 
+const sound = makeSound(store.get('mute') === true);
 let scene = null;
 try { scene = startScene($('#sky')); } catch (e) { console.warn(e); document.body.classList.add('flat'); }
 
@@ -51,17 +53,17 @@ function words() {
   document.querySelectorAll('[data-names]').forEach(e => { e.textContent = couple(); e.hidden = !e.textContent; });
   $('#home').textContent = t('home')(who('mother') || 'Mom to Bee');
   $('#when').textContent = [info.date, info.place, info.note].filter(Boolean).join('\n');
-  $('#lang').textContent = t('lang');
+  $('#lang').textContent = t('lang'); $('#snd').ariaLabel = t('sound');
   document.title = 'MOM TO BEE! 7th Month Ceremony';
   show();
 }
 const wait = ms => new Promise(r => setTimeout(r, ms)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let typing = 0, sending = false;
+let typing = 0;
 function say(text) { // the bee speaks letter by letter; screen readers get the whole line at once
   clearInterval(typing); const b = $('#bubble'), h = el('h2', { 'aria-label': text }), bits = [...new Intl.Segmenter(lang).segment(text)].map(x => el('i', { textContent: x.segment }));
   h.append(...bits); b.replaceChildren(h); b.hidden = false; let i = 0; const all = calm || document.body.classList.contains('flat');
   if (all) return bits.forEach(x => x.style.opacity = 1);
-  scene?.say(bits.length * .036 + .2); typing = setInterval(() => { if (i >= bits.length) return clearInterval(typing); bits[i++].style.opacity = 1; }, 36);
+  sound.pop(); scene?.say(bits.length * .036 + .2); typing = setInterval(() => { if (i >= bits.length) return clearInterval(typing); if (i % 3 === 0) sound.talk(step); bits[i++].style.opacity = 1; }, 36);
 }
 function hush() { clearInterval(typing); $('#bubble').hidden = true; }
 function room() { // tell the scene where the free space between the bubble and the card is
@@ -76,6 +78,8 @@ async function next(to) { // every step change is a small flight
   const g = $('#game'), name = to === step + 1 && (step === 1 ? ans.boy : step === 2 ? ans.girl : '')?.trim();
   if (name) { say(t('nice')(name)); scene?.cheer(); if (!calm) await wait(1500); }
   hush(); g.classList.add('away'); if (!calm) await wait(380);
+  sound.whoosh(); sound.buzz(2.4, .3, to === 2 ? 1.75 : to === 3 ? 2.1 : 1.45); if (to === 4) { sound.win(); seen = { boy: 0, girl: 0 }; shownAt = Date.now() + 1300; }
+  if (to === 3) pull();
   step = to; show(true); scene?.go(to); if (scene && !calm) await wait(to && to < 4 ? 1900 : 900);
   g.classList.remove('away'); busy = false;
   if (to > 0 && to < 4) say(t('q' + (to + 1)));
@@ -92,7 +96,7 @@ function show(moved) {
   if (step === 0) {
     const pair = k('div', { className: 'pair' });
     for (const g of ['boy', 'girl']) {
-      const b = k('button', { type: 'button', className: `pick ${g[0]}${ans.guess && ans.guess !== g ? ' dim' : ''}`, 'aria-pressed': String(ans.guess === g), onclick: () => { ans.guess = g; keep(); scene?.cheer(); show(); box.querySelector(`.${g[0]}`).focus({ preventScroll: true }); } });
+      const b = k('button', { type: 'button', className: `pick ${g[0]}${ans.guess && ans.guess !== g ? ' dim' : ''}`, 'aria-pressed': String(ans.guess === g), onclick: () => { ans.guess = g; keep(); scene?.cheer(); sound.pick(g === 'girl'); sound.buzz(1.1, .16, 1.5); show(); box.querySelector(`.${g[0]}`).focus({ preventScroll: true }); } });
       const s = k('span'); s.innerHTML = bee(g === 'girl'); b.append(s, el('em', {}, t(g))); pair.append(b);
     }
     box.replaceChildren(k('h2', { textContent: t('q1') }), pair, k('div', { className: 'row' }, k('button', { type: 'submit', className: 'go', disabled: !ans.guess, textContent: t('next') })));
@@ -100,25 +104,60 @@ function show(moved) {
     const g = step === 1 ? 'boy' : 'girl';
     const inp = k('input', { id: 'nm', maxLength: 40, autocomplete: 'off', enterKeyHint: 'next', ariaLabel: t('name'), placeholder: t('nameHint'), value: ans[g] || '' });
     const go = k('button', { type: 'submit', className: 'go' }), label = () => go.textContent = inp.value.trim() ? t('next') : t('skip');
-    inp.oninput = () => { ans[g] = inp.value; keep(); label(); }; label();
+    inp.oninput = () => { ans[g] = inp.value; keep(); label(); sound.key(); }; label();
     box.replaceChildren(k('span', { className: 'tag' }, inp), k('div', { className: 'row' }, back, go));
   } else if (step === 3) {
-    const you = k('input', { id: 'you', maxLength: 40, autocomplete: 'name', ariaLabel: t('you'), placeholder: t('you'), value: ans.guest || '', oninput: e => { ans.guest = e.target.value; keep(); } });
-    const wish = k('textarea', { id: 'wish', maxLength: 300, rows: 2, ariaLabel: t('wish'), placeholder: t('wish'), value: ans.wish || '', oninput: e => { ans.wish = e.target.value; keep(); } });
+    const you = k('input', { id: 'you', maxLength: 40, autocomplete: 'name', ariaLabel: t('you'), placeholder: t('you'), value: ans.guest || '', oninput: e => { ans.guest = e.target.value; keep(); sound.key(); } });
+    const wish = k('textarea', { id: 'wish', maxLength: 300, rows: 2, ariaLabel: t('wish'), placeholder: t('wish'), value: ans.wish || '', oninput: e => { ans.wish = e.target.value; keep(); sound.key(); } });
     box.replaceChildren(k('span', { className: 'tag' }, you), wish, k('p', { className: 'err', role: 'alert' }), k('div', { className: 'row' }, back, k('button', { type: 'submit', className: 'go', textContent: t('send') })));
   } else {
-    const r = tally || { boy: 0, girl: 0, boyNames: [], girlNames: [] }, top = Math.max(1, r.boy, r.girl), jars = k('div', { className: 'jars' });
-    for (const g of ['boy', 'girl']) { const i = k('i'); jars.append(k('div', { className: g[0] }, k('div', { className: 'jar' }, i, k('b', { textContent: r[g] })), t(g))); setTimeout(() => i.style.height = r[g] / top * 84 + '%', 60); }
-    const wall = k('ul', { className: 'wall' });
-    for (const g of ['boy', 'girl']) for (const x of r[g + 'Names']) wall.append(k('li', { className: g[0], textContent: x.n > 1 ? `${x.name} ×${x.n}` : x.name }));
-    box.replaceChildren(k('h2', { textContent: t('thanks')(ans.guest) }), k('p', { textContent: t('tally') + (demo ? (lang === 'ml' ? ' (സാമ്പിൾ)' : ' (sample)') : '') }), jars, ...(wall.children.length ? [k('p', { textContent: t('wall') }), wall] : []),
-      k('div', { className: 'row' }, k('button', { type: 'button', className: 'plain', textContent: t('change'), onclick: () => next(0) }), k('button', { type: 'button', className: 'plain', textContent: t('another'), onclick: () => { ans = { id: newId() }; keep(); next(0); } })));
+    box.replaceChildren(...board());
   }
   room();
   if (moved) { const h = box.querySelector('h2') || box; h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); scrollTo({ top: spot(), behavior: 'instant' }); }
 }
 // where to stop: the scene and the whole question, and on short screens the button first
 const spot = () => { const g = $('#game'); return g.offsetTop + (step < 4 ? Math.max(0, g.offsetHeight - innerHeight) : 0); };
+let late = false;
+async function deliver() { // one answer at a time, up to four tries
+  const mine = ans, body = JSON.stringify(ans);
+  for (let i = 0; i < 4; i++) {
+    try { const r = await call('/api/guess', { method: 'POST', body }); if (mine !== ans) return; if (body === JSON.stringify(ans)) { delete ans.due; ans.saved = ans.guess; keep(); late = false; fresh(r); } return; }
+    catch { await wait(1200 * (i + 1)); if (mine !== ans) return; }
+  }
+  late = true; if (step === 4) show();
+}
+let shownAt = 0;
+const fresh = r => {
+  const left = shownAt + 3000 - Date.now(); if (step === 4 && left > 0) return setTimeout(() => fresh(r), left); // let the first count finish
+  const same = JSON.stringify(r) === JSON.stringify(tally); if (ans.due) return; tally = r; if (step === 4 && !same) show(); };
+let seen = { boy: 0, girl: 0 };
+function board() {
+  const r = tally || { boy: 0, girl: 0, boyNames: [], girlNames: [] }, gap = r.boy - r.girl, lead = gap > 0 ? 'boy' : gap < 0 ? 'girl' : '', k = (tag, p, ...c) => el(tag, p, ...c), CELLS = 12, still = calm || (seen.boy === r.boy && seen.girl === r.girl);
+  const score = k('div', { className: 'score' }), rope = k('div', { className: 'rope' });
+  for (const g of ['boy', 'girl']) {
+    const num = k('b', { textContent: seen[g] }), s = k('button', { type: 'button', className: `side ${g[0]}${lead === g ? ' lead' : ''}`, ariaLabel: `${t(g)} ${r[g]}` });
+    s.innerHTML = bee(g === 'girl'); s.append(num, t(g), k('small', { textContent: ans.guess === g ? t('mine') : '' }));
+    s.onclick = () => { s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); scene?.hop(g === 'boy' ? 1 : 2); sound.pick(g === 'girl'); sound.buzz(1.6, .2, g === 'girl' ? 1.7 : 1.4); };
+    score.append(s);
+    const from = seen[g], to = r[g], n = Math.min(14, Math.abs(to - from)); // the count runs up
+    for (let i = 1; i <= n; i++) setTimeout(() => { num.textContent = Math.round(from + (to - from) * i / n); if (g === 'boy' || r.boy < r.girl) sound.tick(i); if (i === n) s.classList.add('bump'); }, calm ? 0 : 500 + i * 80);
+  }
+  const b = r.boy + r.girl ? Math.round(r.boy / (r.boy + r.girl) * CELLS) : CELLS / 2;
+  for (let i = 0; i < CELLS; i++) { const c = k('i'); rope.append(c); setTimeout(() => c.className = i < b ? 'b' : 'g', still ? 0 : 500 + Math.min(i, CELLS - 1 - i) * 90); }
+  score.append(rope, k('p', { textContent: (lead ? t('ahead')(t(lead), Math.abs(gap)) : t('tie')) + (demo ? (lang === 'ml' ? ' (സാമ്പിൾ)' : ' (sample)') : '') }));
+  seen = { boy: r.boy, girl: r.girl };
+  const lists = k('div', { className: 'names2' });
+  for (const g of ['boy', 'girl']) {
+    const L = r[g + 'Names'], top = Math.max(1, ...L.map(x => x.n)), ol = k('ol');
+    for (const x of L) { const li = k('li', { className: x.name.toLowerCase() === ans[g]?.trim().toLowerCase() ? 'mine' : '' }, k('span', { textContent: x.name }), k('b', { textContent: x.n })); li.style.setProperty('--w', x.n / top * 100 + '%'); ol.append(li); }
+    lists.append(k('section', { className: g[0] }, k('h3', { textContent: t(g + 'Names') }), L.length ? ol : k('p', { className: 'none', textContent: t('none') })));
+  }
+  return [k('h2', { textContent: t('thanks')(ans.guest) }), ...(late ? [k('p', { className: 'retry' }, t('fail') + ' ', k('button', { type: 'button', className: 'plain', textContent: t('again'), onclick: () => { late = false; show(); deliver(); } }))] : []), score, lists,
+    k('div', { className: 'row' }, k('button', { type: 'button', className: 'plain', textContent: t('change'), onclick: () => next(0) }), k('button', { type: 'button', className: 'plain', textContent: t('another'), onclick: () => { ans = { id: newId() }; late = false; keep(); next(0); } }))];
+}
+const pull = () => call('/api/results').then(fresh).catch(() => { });
+if (!demo) setInterval(() => { if (step === 4 && !document.hidden && !busy && !ans.due) pull(); }, 20000); // the board stays live
 const keep = () => store.set('answer', ans);
 
 $('#card').addEventListener('submit', async e => {
@@ -127,15 +166,19 @@ $('#card').addEventListener('submit', async e => {
   if (step === 0) { if (ans.guess) next(1); return; }
   if (step < 3) return next(step + 1);
   if (step > 3) return;
-  if (sending) return;
   const err = $('.err'), go = $('#step .go');
   if (!ans.guest?.trim()) { err.textContent = t('needYou'); room(); $('#you').focus(); return; }
   if (!ans.guess) return next(0);
-  sending = true; go.disabled = true; go.textContent = t('sending'); err.textContent = '';
-  try { tally = await call('/api/guess', { method: 'POST', body: JSON.stringify(ans) }); ans.sent = true; keep(); sending = false; next(4); }
-  catch { err.textContent = t('fail'); go.disabled = false; go.textContent = t('send'); }
-  sending = false;
+  // the guest goes straight on; the answer travels in the background and is tried again if it does not arrive
+  const r = tally ? structuredClone(tally) : { boy: 0, girl: 0, boyNames: [], girlNames: [] }, old = ans.saved;
+  if (!old) { r[ans.guess]++; for (const g of ['boy', 'girl']) { const n = ans[g]?.trim(), x = n && r[g + 'Names'].find(y => y.name.toLowerCase() === n.toLowerCase()); if (x) x.n++; else if (n) r[g + 'Names'].unshift({ name: n, n: 1 }); } }
+  else if (old !== ans.guess) { r[ans.guess]++; r[old] = Math.max(0, r[old] - 1); }
+  tally = r; ans.sent = true; ans.due = true; keep(); deliver(); next(4);
 });
+document.addEventListener('click', e => { if (e.target.closest('.go,.plain,#lang')) sound.click(); });
+const mute = v => { store.set('mute', v); sound.mute(v); $('#snd').ariaPressed = String(!v); };
+$('#snd').ariaPressed = String(store.get('mute') !== true); $('#snd').onclick = () => mute($('#snd').ariaPressed === 'true');
+setInterval(() => sound.fly(Math.abs(scrollY - lastY)), 150);
 $('#lang').onclick = () => { lang = lang === 'ml' ? 'en' : 'ml'; store.set('lang', lang); words(); };
 
 /* the flight follows the scroll; words come toward the guest and pass by */
@@ -143,7 +186,9 @@ const beats = [['#b1', -1, 0, .05, .11], ['#b2', .12, .17, .42, .47], ['#b3', .5
 // how far the flight is at each point of the scroll: it slows down while there is something to read
 const PATH = [[0, 0], [.17, .2], [.42, .29], [.58, .53], [.84, .72], [1, 1]], CLOCK = [[0, 0], [2.6, .17], [8.6, .42], [11.4, .58], [17.4, .84], [20.2, 1]];
 const along = (pts, v) => { const i = Math.max(1, pts.findIndex(k => v <= k[0])), [a, b] = [pts[i - 1], pts[i]]; return a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (v - a[0]) / (b[0] - a[0]))); };
+let lastY = 0;
 function place() {
+  sound.fly(Math.abs(scrollY - lastY) / 14); lastY = scrollY;
   const p = Math.min(1, Math.max(0, scrollY / $('#game').offsetTop)); scene?.set(along(PATH, p));
   for (const [e, a, b, c, d] of beats) {
     const vis = p > a && p < d, i = Math.min(1, Math.max(0, (p - a) / (b - a))), o = Math.min(1, Math.max(0, (p - c) / (d - c)));
@@ -162,7 +207,7 @@ history.scrollRestoration = 'manual';
 words();
 const shown = new Promise(r => setTimeout(r, 2900));
 const got = call('/api/info').then(d => { info = d; words(); }).catch(() => { });
-if (ans.sent) { step = 4; scene?.go(4); call('/api/results').then(r => { tally = r; show(); }).catch(() => { }); }
+if (ans.sent) { step = 4; if (!ans.due) ans.saved ??= ans.guess; scene?.go(4); if (ans.due) deliver(); else pull(); }
 document.documentElement.style.overflow = 'hidden';
 Promise.all([shown, Promise.race([got, new Promise(r => setTimeout(r, 5000))]), document.fonts.ready]).then(() => {
   document.documentElement.style.overflow = ''; scrollTo(0, 0); place(); $('#load').classList.add('open');

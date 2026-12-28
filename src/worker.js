@@ -14,27 +14,30 @@ async function isFamily(req) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(req.headers.get('x-key') || ''));
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('') === KEY_HASH;
 }
-async function results(db) {
-  const { results: c } = await db.prepare('SELECT guess, COUNT(*) n FROM guesses GROUP BY guess').all();
-  const n = g => c.find(r => r.guess === g)?.n || 0;
-  const names = async col => (await db.prepare(`SELECT ${col} name, COUNT(*) n FROM guesses WHERE ${col} <> '' GROUP BY lower(${col}) ORDER BY n DESC, MAX(at) DESC LIMIT 14`).all()).results;
-  return { boy: n('boy'), girl: n('girl'), boyNames: await names('boy'), girlNames: await names('girl') };
+// The database is far from the guests, so everything a request needs goes there in one trip.
+const TALLY = ["SELECT guess, COUNT(*) n FROM guesses GROUP BY guess", ...['boy', 'girl'].map(c => `SELECT ${c} name, COUNT(*) n FROM guesses WHERE ${c} <> '' GROUP BY lower(${c}) ORDER BY n DESC, MAX(at) DESC LIMIT 40`)];
+const tally = ([c, b, g]) => { const n = x => c.results.find(r => r.guess === x)?.n || 0; return { boy: n('boy'), girl: n('girl'), boyNames: b.results, girlNames: g.results }; };
+async function trip(db, first = []) {
+  const run = () => db.batch([...first, ...TALLY.map(q => db.prepare(q))]);
+  const out = await run().catch(async e => { if (!/no such table/.test(e.message)) throw e; await setup(db); return run(); });
+  return { first: out.slice(0, first.length), ...tally(out.slice(first.length)) };
 }
+const results = async db => { const { first, ...r } = await trip(db); return r; };
 async function api(req, env, path) {
-  const db = env.DB, m = req.method; await setup(db);
-  if (path === '/api/info' && m === 'GET') return json(await info(db));
+  const db = env.DB, m = req.method;
+  if (path === '/api/info' && m === 'GET') { await setup(db); return json(await info(db)); }
   if (path === '/api/results' && m === 'GET') return json(await results(db));
   if (path === '/api/guess' && m === 'POST') {
     const b = JSON.parse((await req.text()).slice(0, 4000));
     const id = clean(b.id, 40), guest = clean(b.guest, 40), guess = b.guess;
     if (!/^[\w-]{16,40}$/.test(id) || !guest || !['boy', 'girl'].includes(guess)) return json({ error: 'incomplete' }, 400);
-    if ((await db.prepare('SELECT COUNT(*) n FROM guesses').first()).n >= 5000) return json({ error: 'full' }, 429);
-    await db.prepare('INSERT INTO guesses VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET guest=excluded.guest, guess=excluded.guess, boy=excluded.boy, girl=excluded.girl, wish=excluded.wish')
-      .bind(id, guest, guess, clean(b.boy, 40), clean(b.girl, 40), clean(b.wish, 300), Date.now()).run();
-    return json(await results(db));
+    const { first: [w], ...r } = await trip(db, [db.prepare('INSERT INTO guesses SELECT ?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM guesses) < 5000 ON CONFLICT(id) DO UPDATE SET guest=excluded.guest, guess=excluded.guess, boy=excluded.boy, girl=excluded.girl, wish=excluded.wish')
+      .bind(id, guest, guess, clean(b.boy, 40), clean(b.girl, 40), clean(b.wish, 300), Date.now())]);
+    return w.meta.changes ? json(r) : json({ error: 'full' }, 429);
   }
   if (path.startsWith('/api/family')) {
     if (!await isFamily(req)) return json({ error: 'key' }, 403);
+    await setup(db);
     if (path === '/api/family' && m === 'GET') return json({ info: await info(db), ...await results(db), list: (await db.prepare('SELECT id, guest, guess, boy, girl, wish, at FROM guesses ORDER BY at DESC').all()).results });
     if (path === '/api/family' && m === 'PUT') {
       const b = await req.json();

@@ -181,6 +181,7 @@ export function startScene(canvas) {
   // the bees that come and ask, one for each step
   const talkers = [null, makeBee({ wear: 'boy' }), makeBee({ wear: 'girl' }), makeBee({ wear: 'baby' })];
   for (const b of talkers) if (b) { b.visible = false; scene.add(b); }
+  const hop = [0, 0, 0, 0];
   let act = 0, from = 0, fl = 1, pan = 0, talk = 0; const seat = { x: 0, y: .3, size: .3 };
   const D = new T.Vector3(), F = new T.Vector3();
   const at = (nx, ny, d, o) => { o.set(nx, ny, .5).unproject(cam).sub(cam.position).normalize(); cam.getWorldDirection(F); return o.multiplyScalar(d / o.dot(F)).add(cam.position); };
@@ -234,7 +235,7 @@ export function startScene(canvas) {
       const coming = i === act, going = i === from && from !== act && fl < .5, party = act === 4 && i < 3; b.visible = arrive > .5 && (coming || going || party);
       if (!b.visible) return;
       const q = party && !going ? .5 : i === 3 ? .8 : 1, d0 = 2.7 * q / (2 * tan * seat.size); b.scale.setScalar(q); let yaw = .28, roll = 0;
-      if (party && !going) { const a = t * 1.3 + i * Math.PI; at(Math.cos(a) * .62, seat.y + .1 + Math.sin(a * 2) * .1, 8 + Math.sin(a) * 1.5, D); yaw = Math.sin(a) > 0 ? -1.2 : 1.2; }
+      if (party && !going) { const a = t * 1.3 + i * Math.PI; at(Math.cos(a) * .62, seat.y + .1 + Math.sin(a * 2) * .1, 8 + Math.sin(a) * 1.5, D); yaw = Math.sin(a) > 0 ? -1.2 : 1.2; hop[i] = Math.max(0, hop[i] - dt * .55); const w = Math.sin(Math.PI * hop[i]); if (w > .001) { const e = at((i === 1 ? -.38 : .38), seat.y + .05, 4.6, new T.Vector3()); D.lerp(e, Math.min(1, w * 1.4)); yaw = T.MathUtils.lerp(yaw, .1, w) + ease(.25, .75, hop[i]) * wrap; } }
       else if (coming) { // in from behind the guest, one wide loop, then it settles
         const u = 1 - (1 - fl) ** 2.2, w = 1 - u, a = u * 9.4 * dir;
         at(seat.x + Math.sin(a) * w * 1.15 + dir * w * w * 1.6, seat.y + (Math.cos(a) - 1) * w * .45 + w * .3 + Math.sin(t * 2.1) * .012, d0 * (1 + 1.5 * Math.sin(Math.PI * u)) * (1 - .55 * w * w), D);
@@ -263,5 +264,5 @@ export function startScene(canvas) {
   let on = true; const loop = ms => { if (on) draw(ms); };
   r.setAnimationLoop(loop);
   document.addEventListener('visibilitychange', () => { on = !document.hidden; });
-  return { set: v => { target = v; }, skip: () => { fl = 1; }, jump: v => { target = p = v; }, go: n => { if (n === act) return; from = act; act = n; fl = calm ? 1 : 0; burst = .55; }, seat: (x, y, size) => Object.assign(seat, { x, y, size }), say: sec => { talk = calm ? 0 : sec; }, cheer: () => { burst = 1; spin = calm ? 0 : 1; }, stop: () => r.setAnimationLoop(null), draw };
+  return { set: v => { target = v; }, skip: () => { fl = 1; }, jump: v => { target = p = v; }, go: n => { if (n === act) return; from = act; act = n; fl = calm ? 1 : 0; burst = .55; }, seat: (x, y, size) => Object.assign(seat, { x, y, size }), say: sec => { talk = calm ? 0 : sec; }, hop: i => { hop[i] = 1; burst = .5; }, cheer: () => { burst = 1; spin = calm ? 0 : 1; }, stop: () => r.setAnimationLoop(null), draw };
 }
