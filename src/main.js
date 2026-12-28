@@ -9,7 +9,7 @@ const TEXT = {
     invite: 'സ്നേഹപൂർവ്വം ക്ഷണിക്കുന്നു', ceremony: '7th Month Ceremony', hero: 'ഏഴാം മാസത്തെ കൂട്ടിക്കൊണ്ടുപോകൽ ചടങ്ങിലേക്ക് സ്വാഗതം', fly: 'കൂട്ടിലേക്ക് പറക്കാം',
     home: m => `തേനീച്ച കൂടണയുന്നതുപോലെ ${m} സ്വന്തം വീട്ടിലേക്ക് പോകുന്നു`, coming: 'ഈ കൂട്ടിലേക്ക് ഒരു കുഞ്ഞുതേനീച്ച വരുന്നുണ്ട്',
     q1: 'വരുന്നത് ആരാണെന്ന് ഊഹിക്കാമോ?', boy: 'ആൺകുഞ്ഞ്', girl: 'പെൺകുഞ്ഞ്',
-    q2: 'ഹായ്! ഞാൻ ബേബി ബോയ് ബീ. എനിക്ക് എന്ത് പേരിടും?', q3: 'ഇനി എന്റെ ഊഴം! ഞാൻ ബേബി ഗേൾ ബീ. എനിക്കും ഒരു പേര് പറയാമോ?', nice: n => `${n}! ഹായ്, നല്ല പേര്!`, name: 'നിങ്ങൾ നിർദ്ദേശിക്കുന്ന പേര്', nameHint: 'പേര് എഴുതൂ',
+    ask: (n, w) => n === 1 ? `ഹായ്! ഞാൻ ${w}. എനിക്ക് എന്ത് പേരിടും?` : `ഇനി എന്റെ ഊഴം! ഞാൻ ${w}. എനിക്കും ഒരു പേര് പറയാമോ?`, boyBee: 'ബേബി ബോയ് ബീ', girlBee: 'ബേബി ഗേൾ ബീ', nice: n => `${n}! ഹായ്, നല്ല പേര്!`, name: 'നിങ്ങൾ നിർദ്ദേശിക്കുന്ന പേര്', nameHint: 'പേര് എഴുതൂ',
     q4: 'ഞാനാണ് ആ കുഞ്ഞുതേനീച്ച! ആശംസ തരാമോ?', you: 'നിങ്ങളുടെ പേര്', wish: 'ആശംസ (വേണമെങ്കിൽ മാത്രം)',
     next: 'അടുത്തത്', skip: 'പേര് തോന്നുന്നില്ല', back: 'പിന്നോട്ട്', send: 'അയയ്ക്കാം', sending: 'അയയ്ക്കുന്നു', needYou: 'നിങ്ങളുടെ പേര് എഴുതൂ.', fail: 'അയയ്ക്കാനായില്ല. ഇന്റർനെറ്റ് നോക്കൂ.',
     thanks: n => `നന്ദി, ${n}!`, mine: 'നിങ്ങളുടെ ഊഹം', ahead: (w, n) => `${w} ${n} വോട്ടിന് മുന്നിൽ!`, tie: 'രണ്ടും ഒപ്പത്തിനൊപ്പം!', boyNames: 'ആൺപേരുകൾ', girlNames: 'പെൺപേരുകൾ', none: 'ആരും പറഞ്ഞിട്ടില്ല', again: 'വീണ്ടും അയയ്ക്കാം', sound: 'ശബ്ദം', change: 'എന്റെ ഉത്തരം മാറ്റാം', another: 'മറ്റൊരാൾക്ക് ഊഹിക്കാം', lang: 'English'
@@ -18,7 +18,7 @@ const TEXT = {
     invite: 'With love, we invite you', ceremony: '7th Month Ceremony', hero: 'Welcome to our seventh month homecoming ceremony', fly: 'Fly to the hive',
     home: m => `Like a bee flying home to her hive, ${m} is going home`, coming: 'A little bee is on the way to this hive',
     q1: 'Who do you think is coming?', boy: 'Baby boy', girl: 'Baby girl',
-    q2: 'Hi! I’m the baby boy bee. What will you name me?', q3: 'My turn! I’m the baby girl bee. Can you name me too?', nice: n => `${n}! Ooh, I love it!`, name: 'Your suggestion', nameHint: 'Type a name',
+    ask: (n, w) => n === 1 ? `Hi! I’m the ${w}. What will you name me?` : `My turn! I’m the ${w}. Can you name me too?`, boyBee: 'baby boy bee', girlBee: 'baby girl bee', nice: n => `${n}! Ooh, I love it!`, name: 'Your suggestion', nameHint: 'Type a name',
     q4: 'I’m the little bee on the way! Do you have a wish for me?', you: 'Your name', wish: 'Your wish (optional)',
     next: 'Next', skip: 'No name in mind', back: 'Back', send: 'Send', sending: 'Sending', needYou: 'Enter your name.', fail: 'Not sent yet. Check your internet.',
     thanks: n => `Thank you, ${n}!`, mine: 'Your guess', ahead: (w, n) => `${w} leads by ${n}!`, tie: 'It’s a tie!', boyNames: 'Boy names', girlNames: 'Girl names', none: 'None yet', again: 'Send again', sound: 'Sound', change: 'Change my answer', another: 'Let someone else guess', lang: 'മലയാളം'
@@ -59,13 +59,17 @@ function words() {
   document.title = 'MOM TO BEE! 7th Month Ceremony';
   show();
 }
+// the bee that the guest guessed comes first, the other one after it
+const sex = n => n === 1 ? ans.guess || 'boy' : ans.guess === 'girl' ? 'boy' : 'girl';
+const beeAt = n => n === 1 || n === 2 ? (sex(n) === 'boy' ? 1 : 2) : n; // its number in the scene
+const line = n => n === 3 ? t('q4') : t('ask')(n, t(sex(n) + 'Bee'));
 const wait = ms => new Promise(r => setTimeout(r, ms)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let typing = 0;
 function say(text) { // the bee speaks letter by letter; screen readers get the whole line at once
   clearInterval(typing); const b = $('#bubble'), h = el('h2', { 'aria-label': text }), bits = [...new Intl.Segmenter(lang).segment(text)].map(x => el('i', { textContent: x.segment }));
   h.append(...bits); b.replaceChildren(h); b.hidden = false; let i = 0; const all = calm || document.body.classList.contains('flat');
   if (all) return bits.forEach(x => x.style.opacity = 1);
-  sound.pop(); scene?.say(bits.length * .036 + .2); typing = setInterval(() => { if (i >= bits.length) return clearInterval(typing); if (i % 3 === 0) sound.talk(step); bits[i++].style.opacity = 1; }, 36);
+  sound.pop(); scene?.say(bits.length * .036 + .2); typing = setInterval(() => { if (i >= bits.length) return clearInterval(typing); if (i % 3 === 0) sound.talk(beeAt(step)); bits[i++].style.opacity = 1; }, 36);
 }
 function hush() { clearInterval(typing); $('#bubble').hidden = true; }
 function room() { // tell the scene where the free space between the bubble and the card is
@@ -77,21 +81,21 @@ function room() { // tell the scene where the free space between the bubble and 
 }
 async function next(to) { // every step change is a small flight
   if (busy) return; busy = true;
-  const g = $('#game'), name = to === step + 1 && (step === 1 ? ans.boy : step === 2 ? ans.girl : '')?.trim();
+  const g = $('#game'), name = to === step + 1 && (step === 1 || step === 2 ? ans[sex(step)] : '')?.trim();
   if (name) { say(t('nice')(name)); scene?.cheer(); if (!calm) await wait(1500); }
   hush(); g.classList.add('away'); if (!calm) await wait(380);
-  sound.whoosh(); sound.buzz(2.4, .3, to === 2 ? 1.75 : to === 3 ? 2.1 : 1.45); if (to === 4) { sound.win(); seen = { boy: 0, girl: 0 }; shownAt = Date.now() + 1300; }
+  sound.whoosh(); sound.buzz(2.4, .3, beeAt(to) === 2 ? 1.75 : to === 3 ? 2.1 : 1.45); if (to === 4) { sound.win(); seen = { boy: 0, girl: 0 }; shownAt = Date.now() + 1300; }
   if (to === 3) pull();
-  step = to; show(true); scene?.go(to); if (scene && !calm) await wait(to && to < 4 ? 1900 : 900);
+  step = to; show(true); scene?.go(beeAt(to)); if (scene && !calm) await wait(to && to < 4 ? 1900 : 900);
   g.classList.remove('away'); busy = false;
-  if (to > 0 && to < 4) say(t('q' + (to + 1)));
+  if (to > 0 && to < 4) say(line(to));
 }
 
 function show(moved) {
   const talks = step > 0 && step < 4; $('#game').classList.toggle('talk', talks);
-  if (talks && !moved) say(t('q' + (step + 1)));
-  if (talks && moved) { const h = el('h2', { textContent: t('q' + (step + 1)) }); $('#bubble').replaceChildren(h); } // sized before it is shown
-  $('#perch').innerHTML = talks ? bee(step === 2) : '';
+  if (talks && !moved) say(line(step));
+  if (talks && moved) { const h = el('h2', { textContent: line(step) }); $('#bubble').replaceChildren(h); } // sized before it is shown
+  $('#perch').innerHTML = talks ? bee(beeAt(step) === 2) : '';
   const box = $('#step'), k = (tag, p, ...c) => el(tag, p, ...c);
   [...$('#cells').children].forEach((c, i) => c.classList.toggle('on', i < step));
   const back = k('button', { type: 'button', className: 'plain', textContent: t('back'), onclick: () => next(step - 1) });
@@ -103,7 +107,7 @@ function show(moved) {
     }
     box.replaceChildren(k('h2', { textContent: t('q1') }), pair, k('div', { className: 'row' }, k('button', { type: 'submit', className: 'go', disabled: !ans.guess, textContent: t('next') })));
   } else if (step < 3) {
-    const g = step === 1 ? 'boy' : 'girl';
+    const g = sex(step);
     const inp = k('input', { id: 'nm', maxLength: 40, autocomplete: 'off', enterKeyHint: 'next', ariaLabel: t('name'), placeholder: t('nameHint'), value: ans[g] || '' });
     const go = k('button', { type: 'submit', className: 'go' }), label = () => go.textContent = inp.value.trim() ? t('next') : t('skip');
     inp.oninput = () => { ans[g] = inp.value; keep(); label(); sound.key(); }; label();

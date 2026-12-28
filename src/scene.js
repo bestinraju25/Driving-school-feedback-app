@@ -264,5 +264,5 @@ export function startScene(canvas) {
   let on = true; const loop = ms => { if (on) draw(ms); };
   r.setAnimationLoop(loop);
   document.addEventListener('visibilitychange', () => { on = !document.hidden; });
-  return { set: v => { target = v; }, skip: () => { fl = 1; }, jump: v => { target = p = v; }, go: n => { if (n === act) return; from = act; act = n; fl = calm ? 1 : 0; burst = .55; }, seat: (x, y, size) => Object.assign(seat, { x, y, size }), say: sec => { talk = calm ? 0 : sec; }, hop: i => { hop[i] = 1; burst = .5; }, cheer: () => { burst = 1; spin = calm ? 0 : 1; }, stop: () => r.setAnimationLoop(null), draw };
+  return { set: v => { target = v; }, skip: () => { fl = 1; }, jump: v => { target = p = v; }, go: n => { if (n === act) return; from = act; act = n; fl = calm ? 1 : 0; spin = 0; burst = .55; }, seat: (x, y, size) => Object.assign(seat, { x, y, size }), say: sec => { talk = calm ? 0 : sec; }, hop: i => { hop[i] = 1; burst = .5; }, cheer: () => { burst = 1; spin = calm ? 0 : 1; }, stop: () => r.setAnimationLoop(null), draw };
 }
