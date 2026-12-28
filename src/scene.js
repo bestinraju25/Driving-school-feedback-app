@@ -15,7 +15,7 @@ function stripeTexture() {
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
 }
 
-export function makeBee({ jasmine = false, asleep = false } = {}) {
+export function makeBee({ jasmine = false, asleep = false, wear = '' } = {}) {
   const g = new T.Group(), ball = new T.SphereGeometry(1, 28, 20);
   const dark = std('#3b1c06', { roughness: .4 }), yellow = std('#ffc62b');
   // The body lies along z, with the face toward +z.
@@ -40,6 +40,26 @@ export function makeBee({ jasmine = false, asleep = false } = {}) {
     const a = -.35 + (i / 14) * (Math.PI + .7);
     head.add(mesh(ball, std('#fffdf2', { emissive: '#fff7dc', emissiveIntensity: .25 }), Math.cos(a) * .64, Math.sin(a) * .6 + .03, -.12, [.11, .11, .11]));
   }
+  const bow = (color, q, parent, x, y, z) => { // two cones and a knot
+    const m = std(color, { roughness: .5 }), b = new T.Group(); b.position.set(x, y, z); b.scale.setScalar(q); parent.add(b);
+    for (const s of [-1, 1]) { const c = mesh(new T.ConeGeometry(.42, .7, 20), m, s * .36, 0, 0, [1, 1, .5]); c.rotation.z = s * Math.PI / 2; b.add(c); }
+    b.add(mesh(ball, std('#fff8df'), 0, 0, .05, [.17, .17, .17]));
+  };
+  if (wear === 'boy') {
+    bow('#12808f', .62, g, 0, -.42, 1.12);
+    const cap = mesh(new T.SphereGeometry(.56, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), std('#12808f'), 0, .33, -.02); head.add(cap);
+    head.add(mesh(new T.CylinderGeometry(.5, .5, .06, 24), std('#0d6673'), 0, .36, .36, [.95, 1, .75]));
+  }
+  if (wear === 'girl') {
+    bow('#d9405f', .85, head, .36, .74, .3);
+    for (const s of [-1, 1]) for (const k of [0, 1]) { const l = mesh(new T.CylinderGeometry(.014, .014, .15, 5), dark, s * (.35 + k * .03), .2 - k * .07, .5); l.rotation.z = -s * (.7 + k * .4); head.add(l); }
+  }
+  if (wear === 'baby') {
+    const cap = mesh(new T.ConeGeometry(.5, .8, 24), std('#fff3d0'), .1, .72, -.05); cap.rotation.z = -.28; head.add(cap);
+    head.add(mesh(ball, std('#ff9a1f'), .24, 1.14, -.05, [.13, .13, .13]));
+    const rim = mesh(new T.TorusGeometry(.47, .09, 10, 28), std('#ff9a1f'), 0, .4, -.03); rim.rotation.x = Math.PI / 2; head.add(rim);
+  }
+  g.userData.head = head;
   const wings = [], wm = new T.MeshStandardMaterial({ color: '#f4fbff', transparent: true, opacity: .72, roughness: .2, side: T.DoubleSide, depthWrite: false });
   for (const s of [-1, 1]) for (const [len, z] of [[1.15, -.1], [.8, -.65]]) {
     const p = new T.Group(); p.position.set(s * .2, .62, z);
@@ -80,6 +100,7 @@ export function startScene(canvas) {
   const hemi = new T.HemisphereLight('#fff6d8', '#7fae4a', 1.9), sun = new T.DirectionalLight('#fff0c2', 2.6);
   sun.position.set(-8, 14, 12); scene.add(hemi, sun);
   const lamp = new T.PointLight('#ffe9b0', 0, 34, 1.1); scene.add(lamp);
+  const face = new T.PointLight('#fffaf0', 0, 9, .9); scene.add(face); // lights the bee that is talking
 
   /* meadow */
   const out = new T.Group(); scene.add(out);
@@ -157,6 +178,12 @@ export function startScene(canvas) {
   /* bees */
   const guide = makeBee({ jasmine: true }); guide.scale.setScalar(.62); scene.add(guide);
   const swarm = Array.from({ length: 5 }, (_, i) => { const b = makeBee(); b.scale.setScalar(.24 + (i % 3) * .05); scene.add(b); return b; });
+  // the bees that come and ask, one for each step
+  const talkers = [null, makeBee({ wear: 'boy' }), makeBee({ wear: 'girl' }), makeBee({ wear: 'baby' })];
+  for (const b of talkers) if (b) { b.visible = false; scene.add(b); }
+  let act = 0, from = 0, fl = 1, pan = 0, talk = 0; const seat = { x: 0, y: .3, size: .3 };
+  const D = new T.Vector3(), F = new T.Vector3();
+  const at = (nx, ny, d, o) => { o.set(nx, ny, .5).unproject(cam).sub(cam.position).normalize(); cam.getWorldDirection(F); return o.multiplyScalar(d / o.dot(F)).add(cam.position); };
   // pollen, also used for the burst when a guest answers
   const nP = 140, pg = new T.BufferGeometry(), pp = new Float32Array(nP * 3), pv = Array.from({ length: nP }, () => [rnd() - .5, rnd() - .5, rnd() - .5]);
   for (let i = 0; i < nP; i++) { pp[i * 3] = (rnd() - .5) * 9; pp[i * 3 + 1] = (rnd() - .5) * 8; pp[i * 3 + 2] = -rnd() * 16; }
@@ -180,7 +207,11 @@ export function startScene(canvas) {
     const sway = inside && !calm ? Math.sin(z * .16) * .7 * (1 - arrive) * ease(DOOR_Z, DOOR_Z - 8, z) : 0;
     cam.position.set(px * (inside ? 1 : 1.6) + sway, y - py * .7 + arrive * .3, z);
     const lookY = T.MathUtils.lerp(p < .3 ? 4.1 - p * 8.3 : 1.6, HIVE_Y + (portrait ? -.9 : 1.6), arrive);
-    cam.lookAt(sway * .4 + (portrait ? 0 : arrive * 2.6), lookY, z - 12); cam.rotateZ(sway * .06 - px * .02);
+    // between two questions the camera swoops back through the comb and turns to another corner
+    fl = Math.min(1, fl + dt / 2.3); const swoop = Math.sin(Math.PI * ease(0, 1, fl)) * arrive, dir = act % 2 ? -1 : 1;
+    pan = T.MathUtils.lerp([0, -1, 1, 0, 0][from], [0, -1, 1, 0, 0][act], ease(.1, .85, fl)) * arrive;
+    cam.position.x += pan * 1.1; cam.position.z += swoop * 7;
+    cam.lookAt(sway * .4 + (portrait ? 0 : arrive * 2.6 * (1 - Math.abs(pan))) + pan * 6.5, lookY + Math.abs(pan) * .8, z - 12); cam.rotateZ(sway * .06 - px * .02 + swoop * .38 * dir); cam.updateMatrixWorld();
     const near = ease(-3.5, -9, z); // how far the guest is through the door
     out.visible = !inside; cut.value = z < -3.5 ? 1 : 0; for (const o of out.children) o.visible = o === hive || z > -7.2;
     inn.visible = z < -3; door.visible = near < 1; door.material.opacity = 1 - near;
@@ -194,6 +225,25 @@ export function startScene(canvas) {
     const fly = clamp(1 - arrive), gx = Math.sin(t * .9) * .9 * fly + (portrait ? 1.15 : 1.9) * (1 - .1 * fly) * Math.cos(p * 7), gz = z - (portrait ? 7.2 : 7);
     guide.position.set(T.MathUtils.lerp(gx, portrait ? -1.55 : -2, arrive), T.MathUtils.lerp(y + (p < .3 ? -1.2 : -.9) + Math.sin(t * 1.7) * .25, HIVE_Y + 1.0 + Math.sin(t * 1.7) * .1, arrive), T.MathUtils.lerp(gz, END_Z + 3.2, arrive));
     guide.rotation.set(Math.sin(t * 1.7) * .08, T.MathUtils.lerp(Math.PI * ease(.02, .3, p) - .5 * (1 - ease(.02, .3, p)), .75, arrive) + ease(0, 1, spin) * wrap, Math.sin(t * .9) * .15); guide.userData.flap(t);
+    if (act > 0 && act < 4) guide.position.x -= 5 * ease(0, .5, act === 1 || from === 4 || !from ? fl : 1); // the mother makes room
+    baby.visible = act !== 3; talk = Math.max(0, talk - dt);
+    face.position.copy(cam.position); face.position.y += 1.2; face.intensity = act ? 7 * arrive : 0;
+    const tan = Math.tan(cam.fov * Math.PI / 360);
+    talkers.forEach((b, i) => {
+      if (!b) return;
+      const coming = i === act, going = i === from && from !== act && fl < .5, party = act === 4 && i < 3; b.visible = arrive > .5 && (coming || going || party);
+      if (!b.visible) return;
+      const q = party && !going ? .5 : i === 3 ? .8 : 1, d0 = 2.7 * q / (2 * tan * seat.size); b.scale.setScalar(q); let yaw = .28, roll = 0;
+      if (party && !going) { const a = t * 1.3 + i * Math.PI; at(Math.cos(a) * .62, seat.y + .1 + Math.sin(a * 2) * .1, 8 + Math.sin(a) * 1.5, D); yaw = Math.sin(a) > 0 ? -1.2 : 1.2; }
+      else if (coming) { // in from behind the guest, one wide loop, then it settles
+        const u = 1 - (1 - fl) ** 2.2, w = 1 - u, a = u * 9.4 * dir;
+        at(seat.x + Math.sin(a) * w * 1.15 + dir * w * w * 1.6, seat.y + (Math.cos(a) - 1) * w * .45 + w * .3 + Math.sin(t * 2.1) * .012, d0 * (1 + 1.5 * Math.sin(Math.PI * u)) * (1 - .55 * w * w), D);
+        yaw = .28 + Math.cos(a) * dir * w * 2.2; roll = -Math.sin(a) * w * .7;
+      } else { const u = ease(0, .5, fl); at(seat.x - dir * u * 2.2, seat.y + u * u * 1.4, d0 * (1 + u), D); yaw = -dir * 1.4 * u + .28; roll = dir * u * .5; }
+      b.position.copy(D); b.quaternion.copy(cam.quaternion); b.rotateY(yaw + (coming ? ease(0, 1, spin) * wrap : 0)); b.rotateX(.12 + Math.sin(t * 2.1) * .04); b.rotateZ(roll);
+      const h = b.userData.head, k = coming && talk > 0 ? 1 : 0; h.rotation.x = k * Math.sin(t * 15) * .09; h.rotation.z = k * Math.sin(t * 7) * .1; h.scale.y = 1 + k * Math.sin(t * 22) * .035;
+      b.userData.flap(t + i);
+    });
     swarm.forEach((b, i) => {
       const a = t * (.5 + i * .09) + i * 1.9, rad = 2 + (i % 3) * .55;
       b.position.set(Math.cos(a) * rad, (inside ? HIVE_Y : 2.3) + Math.sin(a * 1.3) * 1.5 + (1 - arrive) * .3, z - 9 - (i % 3) * 2.2);
@@ -213,5 +263,5 @@ export function startScene(canvas) {
   let on = true; const loop = ms => { if (on) draw(ms); };
   r.setAnimationLoop(loop);
   document.addEventListener('visibilitychange', () => { on = !document.hidden; });
-  return { set: v => { target = v; }, jump: v => { target = p = v; }, cheer: () => { burst = 1; spin = calm ? 0 : 1; }, stop: () => r.setAnimationLoop(null), draw };
+  return { set: v => { target = v; }, skip: () => { fl = 1; }, jump: v => { target = p = v; }, go: n => { if (n === act) return; from = act; act = n; fl = calm ? 1 : 0; burst = .55; }, seat: (x, y, size) => Object.assign(seat, { x, y, size }), say: sec => { talk = calm ? 0 : sec; }, cheer: () => { burst = 1; spin = calm ? 0 : 1; }, stop: () => r.setAnimationLoop(null), draw };
 }

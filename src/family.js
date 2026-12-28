@@ -13,7 +13,7 @@ async function poster(info) { // the 3D picture is ready made (art/); the words 
   x.drawImage(pic, 0, 0, 2100, 2800); x.textAlign = 'center';
   await QR.toCanvas(q, location.origin + '/', { width: 1120, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#2a1203', light: '#fffaf0' } }); x.drawImage(q, 490, 990, 1120, 1120);
   const line = (s, y, size, w, color, max) => { x.fillStyle = color; do x.font = `${w} ${size}px "Baloo Chettan 2"`; while (x.measureText(s).width > max && (size -= 6) > 30); x.fillText(s, 1050, y); };
-  const both = [info.mother_ml || info.mother_en, info.father_ml || info.father_en].filter(Boolean).join(' & ');
+  const mum = info.mother_ml || info.mother_en, dad = info.father_ml || info.father_en, both = info.mother_en && info.father_en ? `${info.mother_en} & ${info.father_en}` : mum && dad ? `${mum} & ${dad}` : '';
   line('MOM TO BEE!', 325, 270, 800, '#3b1c06', 1560); line(both ? `${both}, 7th Month Ceremony` : '7th Month Ceremony', 455, 100, 600, '#3b1c06', 1560);
   line(info.qr_line || QR_LINE, 2672, 116, 800, '#fff3cf', 1560);
   return c;

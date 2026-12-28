@@ -5,10 +5,10 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } cat
 const TEXT = {
   ml: {
     invite: 'സ്നേഹപൂർവ്വം ക്ഷണിക്കുന്നു', ceremony: '7th Month Ceremony', hero: 'ഏഴാം മാസത്തെ കൂട്ടിക്കൊണ്ടുപോകൽ ചടങ്ങിലേക്ക് സ്വാഗതം', fly: 'കൂട്ടിലേക്ക് പറക്കാം',
-    home: m => `തേനീച്ച കൂടണയുന്നതുപോലെ ${m} സ്വന്തം വീട്ടിലേക്ക്`, coming: 'ഈ കൂട്ടിലേക്ക് ഒരു കുഞ്ഞുതേനീച്ച വരുന്നുണ്ട്',
+    home: m => `തേനീച്ച കൂടണയുന്നതുപോലെ ${m} സ്വന്തം വീട്ടിലേക്ക് പോകുന്നു`, coming: 'ഈ കൂട്ടിലേക്ക് ഒരു കുഞ്ഞുതേനീച്ച വരുന്നുണ്ട്',
     q1: 'വരുന്നത് ആരാണെന്ന് ഊഹിക്കാമോ?', boy: 'ആൺകുഞ്ഞ്', girl: 'പെൺകുഞ്ഞ്',
-    q2: 'ആൺകുഞ്ഞാണെങ്കിൽ എന്ത് പേരിടാം?', q3: 'പെൺകുഞ്ഞാണെങ്കിൽ എന്ത് പേരിടാം?', name: 'നിങ്ങൾ നിർദ്ദേശിക്കുന്ന പേര്', nameHint: 'പേര് എഴുതൂ',
-    q4: 'കുഞ്ഞുതേനീച്ചയ്ക്ക് ഒരു ആശംസ', you: 'നിങ്ങളുടെ പേര്', youHint: 'ഉദാ: സുമ ആന്റി', wish: 'ആശംസ (വേണമെങ്കിൽ മാത്രം)', wishHint: 'കുഞ്ഞിനോട് പറയാനുള്ളത്',
+    q2: 'ഹായ്! ഞാൻ ബേബി ബോയ് ബീ. എനിക്ക് എന്ത് പേരിടും?', q3: 'ഇനി എന്റെ ഊഴം! ഞാൻ ബേബി ഗേൾ ബീ. എനിക്കും ഒരു പേര് പറയാമോ?', nice: n => `${n}! ഹായ്, നല്ല പേര്!`, name: 'നിങ്ങൾ നിർദ്ദേശിക്കുന്ന പേര്', nameHint: 'പേര് എഴുതൂ',
+    q4: 'ഞാനാണ് ആ കുഞ്ഞുതേനീച്ച! ആശംസ തരാമോ?', you: 'നിങ്ങളുടെ പേര്', wish: 'ആശംസ (വേണമെങ്കിൽ മാത്രം)',
     next: 'അടുത്തത്', skip: 'പേര് തോന്നുന്നില്ല', back: 'പിന്നോട്ട്', send: 'അയയ്ക്കാം', sending: 'അയയ്ക്കുന്നു', needYou: 'നിങ്ങളുടെ പേര് എഴുതൂ.', fail: 'അയയ്ക്കാനായില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും അമർത്തൂ.',
     thanks: n => `നന്ദി, ${n}!`, tally: 'എല്ലാവരുടെയും ഊഹം ഇതുവരെ', wall: 'അതിഥികൾ നിർദ്ദേശിച്ച പേരുകൾ', change: 'എന്റെ ഉത്തരം മാറ്റാം', another: 'മറ്റൊരാൾക്ക് ഊഹിക്കാം', lang: 'English'
   },
@@ -16,8 +16,8 @@ const TEXT = {
     invite: 'With love, we invite you', ceremony: '7th Month Ceremony', hero: 'Welcome to our seventh month homecoming ceremony', fly: 'Fly to the hive',
     home: m => `Like a bee flying home to her hive, ${m} is going home`, coming: 'A little bee is on the way to this hive',
     q1: 'Who do you think is coming?', boy: 'Baby boy', girl: 'Baby girl',
-    q2: 'If it’s a boy, what should we name him?', q3: 'If it’s a girl, what should we name her?', name: 'Your suggestion', nameHint: 'Type a name',
-    q4: 'A wish for the little bee', you: 'Your name', youHint: 'e.g. Suma aunty', wish: 'Your wish (optional)', wishHint: 'Something to tell the baby',
+    q2: 'Hi! I’m the baby boy bee. What will you name me?', q3: 'My turn! I’m the baby girl bee. Can you name me too?', nice: n => `${n}! Ooh, I love it!`, name: 'Your suggestion', nameHint: 'Type a name',
+    q4: 'I’m the little bee on the way! Do you have a wish for me?', you: 'Your name', wish: 'Your wish (optional)',
     next: 'Next', skip: 'No name in mind', back: 'Back', send: 'Send', sending: 'Sending', needYou: 'Enter your name.', fail: 'Not sent. Check your internet and press Send again.',
     thanks: n => `Thank you, ${n}!`, tally: 'Everyone’s guesses so far', wall: 'Names suggested by guests', change: 'Change my answer', another: 'Let someone else guess', lang: 'മലയാളം'
   }
@@ -41,24 +41,54 @@ try { scene = startScene($('#sky')); } catch (e) { console.warn(e); document.bod
 
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e && k !== 'list' ? e[k] = v : e.setAttribute(k, v); e.append(...kids); return e; };
 const who = k => info[k + '_' + lang] || info[k + '_' + (lang === 'ml' ? 'en' : 'ml')] || '';
+// both names in one script: the page's language if both are there, otherwise the other one
+const couple = () => { for (const l of [lang, 'en', 'ml']) if (info['mother_' + l] && info['father_' + l]) return `${info['mother_' + l]} & ${info['father_' + l]}`; return who('mother') && who('father') ? `${who('mother')} & ${who('father')}` : ''; };
 const bee = girl => `<svg viewBox="0 0 100 92" aria-hidden="true"><g fill="#fff" opacity=".85"><ellipse cx="22" cy="42" rx="20" ry="12" transform="rotate(24 22 42)"/><ellipse cx="78" cy="42" rx="20" ry="12" transform="rotate(-24 78 42)"/></g><ellipse cx="50" cy="65" rx="20" ry="25" fill="#ffc62b"/><path d="M31 60h38M31 71h38M37 82h26" stroke="#3b1c06" stroke-width="6"/><path d="M42 16Q38 6 31 5M58 16Q62 6 69 5" fill="none" stroke="#3b1c06" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="33" r="21" fill="#ffc62b"/><circle cx="42" cy="32" r="3.500" fill="#3b1c06"/><circle cx="58" cy="32" r="3.500" fill="#3b1c06"/><path d="M44 41q6 6 12 0" fill="none" stroke="#3b1c06" stroke-width="2.500" stroke-linecap="round"/>${girl ? '<g fill="#fff">' + [[31, 20], [37, 14], [44, 11], [51, 10], [58, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.500"/>`).join('') + '</g>' : '<path d="M50 54l-12-6v12zM50 54l12-6v12z" fill="#fff"/><circle cx="50" cy="54" r="3" fill="#3b1c06"/>'}</svg>`;
 
 function words() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
-  document.querySelectorAll('[data-names]').forEach(e => { e.textContent = [who('mother'), who('father')].filter(Boolean).join(' & '); e.hidden = !e.textContent; });
+  document.querySelectorAll('[data-names]').forEach(e => { e.textContent = couple(); e.hidden = !e.textContent; });
   $('#home').textContent = t('home')(who('mother') || 'Mom to Bee');
   $('#when').textContent = [info.date, info.place, info.note].filter(Boolean).join('\n');
   $('#lang').textContent = t('lang');
   document.title = 'MOM TO BEE! 7th Month Ceremony';
   show();
 }
-function next(to) { step = to; scene?.cheer(); show(true); }
+const wait = ms => new Promise(r => setTimeout(r, ms)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let typing = 0, sending = false;
+function say(text) { // the bee speaks letter by letter; screen readers get the whole line at once
+  clearInterval(typing); const b = $('#bubble'), h = el('h2', { 'aria-label': text }), bits = [...new Intl.Segmenter(lang).segment(text)].map(x => el('i', { textContent: x.segment }));
+  h.append(...bits); b.replaceChildren(h); b.hidden = false; let i = 0; const all = calm || document.body.classList.contains('flat');
+  if (all) return bits.forEach(x => x.style.opacity = 1);
+  scene?.say(bits.length * .036 + .2); typing = setInterval(() => { if (i >= bits.length) return clearInterval(typing); bits[i++].style.opacity = 1; }, 36);
+}
+function hush() { clearInterval(typing); $('#bubble').hidden = true; }
+function room() { // tell the scene where the free space between the bubble and the card is
+  const g = $('#game'), s = spot(); g.style.setProperty('--top', s - g.offsetTop + 'px');
+  if (step < 1 || step > 3) return scene?.seat(0, .3, .3);
+  const b = $('#bubble'), wide = innerWidth >= 900 && innerWidth > innerHeight, top = b.offsetTop - (s - g.offsetTop) + b.offsetHeight + 26, bottom = wide ? innerHeight - 30 : $('#card').offsetTop + g.offsetTop - s + 14, h = Math.max(90, bottom - top), mid = top + h / 2;
+  $('#perch').style.top = s - g.offsetTop + mid - 60 + 'px';
+  scene?.seat((b.offsetLeft + b.offsetWidth / 2) / innerWidth * 2 - 1, 1 - mid / innerHeight * 2, Math.min(h, innerWidth * .62) / innerHeight);
+}
+async function next(to) { // every step change is a small flight
+  if (busy) return; busy = true;
+  const g = $('#game'), name = to === step + 1 && (step === 1 ? ans.boy : step === 2 ? ans.girl : '')?.trim();
+  if (name) { say(t('nice')(name)); scene?.cheer(); if (!calm) await wait(1500); }
+  hush(); g.classList.add('away'); if (!calm) await wait(380);
+  step = to; show(true); scene?.go(to); if (scene && !calm) await wait(to && to < 4 ? 1900 : 900);
+  g.classList.remove('away'); busy = false;
+  if (to > 0 && to < 4) say(t('q' + (to + 1)));
+}
 
 function show(moved) {
+  const talks = step > 0 && step < 4; $('#game').classList.toggle('talk', talks);
+  if (talks && !moved) say(t('q' + (step + 1)));
+  if (talks && moved) { const h = el('h2', { textContent: t('q' + (step + 1)) }); $('#bubble').replaceChildren(h); } // sized before it is shown
+  $('#perch').innerHTML = talks ? bee(step === 2) : '';
   const box = $('#step'), k = (tag, p, ...c) => el(tag, p, ...c);
   [...$('#cells').children].forEach((c, i) => c.classList.toggle('on', i < step));
-  const back = k('button', { type: 'button', className: 'plain', textContent: t('back'), onclick: () => { step--; show(true); } });
+  const back = k('button', { type: 'button', className: 'plain', textContent: t('back'), onclick: () => next(step - 1) });
   if (step === 0) {
     const pair = k('div', { className: 'pair' });
     for (const g of ['boy', 'girl']) {
@@ -68,14 +98,14 @@ function show(moved) {
     box.replaceChildren(k('h2', { textContent: t('q1') }), pair, k('div', { className: 'row' }, k('button', { type: 'submit', className: 'go', disabled: !ans.guess, textContent: t('next') })));
   } else if (step < 3) {
     const g = step === 1 ? 'boy' : 'girl';
-    const inp = k('input', { id: 'nm', maxLength: 40, autocomplete: 'off', enterKeyHint: 'next', placeholder: t('nameHint'), value: ans[g] || '' });
+    const inp = k('input', { id: 'nm', maxLength: 40, autocomplete: 'off', enterKeyHint: 'next', ariaLabel: t('name'), placeholder: t('nameHint'), value: ans[g] || '' });
     const go = k('button', { type: 'submit', className: 'go' }), label = () => go.textContent = inp.value.trim() ? t('next') : t('skip');
     inp.oninput = () => { ans[g] = inp.value; keep(); label(); }; label();
-    box.replaceChildren(k('h2', { textContent: t(step === 1 ? 'q2' : 'q3') }), k('label', {}, t('name'), inp), k('div', { className: 'row' }, back, go));
+    box.replaceChildren(k('span', { className: 'tag' }, inp), k('div', { className: 'row' }, back, go));
   } else if (step === 3) {
-    const you = k('input', { id: 'you', maxLength: 40, autocomplete: 'name', placeholder: t('youHint'), value: ans.guest || '', oninput: e => { ans.guest = e.target.value; keep(); } });
-    const wish = k('textarea', { id: 'wish', maxLength: 300, rows: 2, placeholder: t('wishHint'), value: ans.wish || '', oninput: e => { ans.wish = e.target.value; keep(); } });
-    box.replaceChildren(k('h2', { textContent: t('q4') }), k('label', {}, t('you'), you), k('label', {}, t('wish'), wish), k('p', { className: 'err', role: 'alert' }), k('div', { className: 'row' }, back, k('button', { type: 'submit', className: 'go', textContent: t('send') })));
+    const you = k('input', { id: 'you', maxLength: 40, autocomplete: 'name', ariaLabel: t('you'), placeholder: t('you'), value: ans.guest || '', oninput: e => { ans.guest = e.target.value; keep(); } });
+    const wish = k('textarea', { id: 'wish', maxLength: 300, rows: 2, ariaLabel: t('wish'), placeholder: t('wish'), value: ans.wish || '', oninput: e => { ans.wish = e.target.value; keep(); } });
+    box.replaceChildren(k('span', { className: 'tag' }, you), wish, k('p', { className: 'err', role: 'alert' }), k('div', { className: 'row' }, back, k('button', { type: 'submit', className: 'go', textContent: t('send') })));
   } else {
     const r = tally || { boy: 0, girl: 0, boyNames: [], girlNames: [] }, top = Math.max(1, r.boy, r.girl), jars = k('div', { className: 'jars' });
     for (const g of ['boy', 'girl']) { const i = k('i'); jars.append(k('div', { className: g[0] }, k('div', { className: 'jar' }, i, k('b', { textContent: r[g] })), t(g))); setTimeout(() => i.style.height = r[g] / top * 84 + '%', 60); }
@@ -84,7 +114,8 @@ function show(moved) {
     box.replaceChildren(k('h2', { textContent: t('thanks')(ans.guest) }), k('p', { textContent: t('tally') + (demo ? (lang === 'ml' ? ' (സാമ്പിൾ)' : ' (sample)') : '') }), jars, ...(wall.children.length ? [k('p', { textContent: t('wall') }), wall] : []),
       k('div', { className: 'row' }, k('button', { type: 'button', className: 'plain', textContent: t('change'), onclick: () => next(0) }), k('button', { type: 'button', className: 'plain', textContent: t('another'), onclick: () => { ans = { id: newId() }; keep(); next(0); } })));
   }
-  if (moved) { const h = box.querySelector('h2'); h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); scrollTo({ top: spot(), behavior: 'instant' }); }
+  room();
+  if (moved) { const h = box.querySelector('h2') || box; h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); scrollTo({ top: spot(), behavior: 'instant' }); }
 }
 // where to stop: the scene and the whole question, and on short screens the button first
 const spot = () => { const g = $('#game'); return g.offsetTop + (step < 4 ? Math.max(0, g.offsetHeight - innerHeight) : 0); };
@@ -96,38 +127,42 @@ $('#card').addEventListener('submit', async e => {
   if (step === 0) { if (ans.guess) next(1); return; }
   if (step < 3) return next(step + 1);
   if (step > 3) return;
+  if (sending) return;
   const err = $('.err'), go = $('#step .go');
-  if (!ans.guest?.trim()) { err.textContent = t('needYou'); $('#you').focus(); return; }
+  if (!ans.guest?.trim()) { err.textContent = t('needYou'); room(); $('#you').focus(); return; }
   if (!ans.guess) return next(0);
-  busy = true; go.disabled = true; go.textContent = t('sending'); err.textContent = '';
-  try { tally = await call('/api/guess', { method: 'POST', body: JSON.stringify(ans) }); ans.sent = true; keep(); next(4); }
+  sending = true; go.disabled = true; go.textContent = t('sending'); err.textContent = '';
+  try { tally = await call('/api/guess', { method: 'POST', body: JSON.stringify(ans) }); ans.sent = true; keep(); sending = false; next(4); }
   catch { err.textContent = t('fail'); go.disabled = false; go.textContent = t('send'); }
-  busy = false;
+  sending = false;
 });
 $('#lang').onclick = () => { lang = lang === 'ml' ? 'en' : 'ml'; store.set('lang', lang); words(); };
 
 /* the flight follows the scroll; words come toward the guest and pass by */
-const beats = [['#b1', -1, 0, .07, .16], ['#b2', .17, .22, .3, .37], ['#b3', .5, .57, .7, .78]].map(([s, ...v]) => [$(s), ...v]);
+const beats = [['#b1', -1, 0, .05, .11], ['#b2', .12, .17, .42, .47], ['#b3', .53, .58, .84, .89]].map(([s, ...v]) => [$(s), ...v]);
+// how far the flight is at each point of the scroll: it slows down while there is something to read
+const PATH = [[0, 0], [.17, .2], [.42, .29], [.58, .53], [.84, .72], [1, 1]], CLOCK = [[0, 0], [2.6, .17], [8.6, .42], [11.4, .58], [17.4, .84], [20.2, 1]];
+const along = (pts, v) => { const i = Math.max(1, pts.findIndex(k => v <= k[0])), [a, b] = [pts[i - 1], pts[i]]; return a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (v - a[0]) / (b[0] - a[0]))); };
 function place() {
-  const p = Math.min(1, Math.max(0, scrollY / $('#game').offsetTop)); scene?.set(p);
+  const p = Math.min(1, Math.max(0, scrollY / $('#game').offsetTop)); scene?.set(along(PATH, p));
   for (const [e, a, b, c, d] of beats) {
     const vis = p > a && p < d, i = Math.min(1, Math.max(0, (p - a) / (b - a))), o = Math.min(1, Math.max(0, (p - c) / (d - c)));
     e.style.visibility = vis ? 'visible' : 'hidden'; e.style.opacity = i * (1 - o); e.style.transform = `translate3d(0,${-o * 40}px,${(i - 1) * 500 + o * 420}px)`;
   }
 }
-addEventListener('scroll', place, { passive: true }); addEventListener('resize', place);
+addEventListener('scroll', place, { passive: true }); addEventListener('resize', () => { place(); room(); });
 $('#fly').onclick = () => { // one tap plays the whole flight; touching the screen stops it
-  const end = spot(), from = scrollY, ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 11000; let t0, stop = false;
+  const end = spot(), from = scrollY, ms = calm ? 0 : 20200; let t0, stop = false;
   if (!ms) return scrollTo(0, end);
   const halt = () => stop = true; for (const n of ['touchstart', 'wheel', 'keydown']) addEventListener(n, halt, { once: true, passive: true });
-  requestAnimationFrame(function f(n) { t0 ??= n; const k = Math.min(1, (n - t0) / ms); if (stop) return; scrollTo(0, from + (end - from) * (k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2)); if (k < 1) requestAnimationFrame(f); });
+  requestAnimationFrame(function f(n) { t0 ??= n; const k = Math.min(1, (n - t0) / ms); if (stop) return; scrollTo(0, Math.max(from, end * along(CLOCK, k * 20.2))); if (k < 1) requestAnimationFrame(f); });
 };
 
 history.scrollRestoration = 'manual';
 words();
 const shown = new Promise(r => setTimeout(r, 2900));
 const got = call('/api/info').then(d => { info = d; words(); }).catch(() => { });
-if (ans.sent) { step = 4; call('/api/results').then(r => { tally = r; show(); }).catch(() => { }); }
+if (ans.sent) { step = 4; scene?.go(4); call('/api/results').then(r => { tally = r; show(); }).catch(() => { }); }
 document.documentElement.style.overflow = 'hidden';
 Promise.all([shown, Promise.race([got, new Promise(r => setTimeout(r, 5000))]), document.fonts.ready]).then(() => {
   document.documentElement.style.overflow = ''; scrollTo(0, 0); place(); $('#load').classList.add('open');
