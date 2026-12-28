@@ -15,6 +15,6 @@ if (demo) {
   // page, styles and code travel as one file, so a guest never gets a mix of two versions
   const css = rd('dist/f/all.css');
   for (const [n, j] of [['index', 'main'], ['family', 'family']]) { const js = rd(`dist/f/${j}.js`).replace(/<\/script/g, '<\\/script'); fs.writeFileSync(`dist/${n}.html`, rd(`src/${n}.html`).replace('<!--CSS-->', () => `<style>${css}</style>`).replace('<!--JS-->', () => `<script type="module">${js}</script>`)); }
-  for (const f of ['all.css', 'main.js', 'family.js']) fs.rmSync('dist/f/' + f);
+  // all.css, main.js and family.js also stay in dist/f for phones that still hold the page from before 28 December 2026
   fs.writeFileSync('dist/_worker.js', rd('src/worker.js').replace('__KEY_HASH__', hash));
 }
