@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOM TO BEE! 7th Month Ceremony</title>
+<meta name="description" content="ഏഴാം മാസത്തെ കൂട്ടിക്കൊണ്ടുപോകൽ ചടങ്ങിലേക്ക് സ്വാഗതം">
+<meta name="theme-color" content="#ffb71b">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1l13 7.5v15L16 31 3 23.500V8.500z' fill='%23ffb71b' stroke='%233b1c06' stroke-width='2'/%3E%3C/svg%3E">
+<!--CSS-->
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<div id="load" role="status">
+  <div class="cell"><i id="fill"></i></div>
+  <div class="who">
+    <p class="names">MOM TO<br>BEE!</p>
+    <p class="couple" data-names></p>
+    <p data-t="invite"></p>
+    <p class="big" data-t="ceremony"></p>
+  </div>
+</div>
+
+<button id="lang" type="button"></button>
+
+<div id="flight" aria-hidden="false">
+  <section class="beat" id="b1">
+    <h1>MOM TO<br>BEE!</h1>
+    <p class="couple" data-names></p>
+    <p data-t="hero"></p>
+    <button class="go" type="button" id="fly" data-t="fly"></button>
+  </section>
+  <section class="beat" id="b2"><p class="say" id="home"></p></section>
+  <section class="beat" id="b3"><p class="say" data-t="coming"></p><p id="when"></p></section>
+</div>
+<div id="space"></div>
+
+<main id="game">
+  <form id="card" novalidate>
+    <ol id="cells" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
+    <div id="step" aria-live="polite"></div>
+  </form>
+</main>
+<!--JS-->
+</body>
+</html>
