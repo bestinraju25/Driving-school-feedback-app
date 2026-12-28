@@ -45,10 +45,22 @@ async function draw() {
   });
   const csv = el('button', { className: 'plain', type: 'button', textContent: 'എല്ലാം Excel-നായി ഡൗൺലോഡ്' });
   csv.onclick = () => { const q = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`; save('guests.csv', new Blob(['\ufeff' + [['പേര്', 'ഊഹം', 'ആൺപേര്', 'പെൺപേര്', 'ആശംസ', 'സമയം'], ...d.list.map(r => [r.guest, NAME[r.guess], r.boy, r.girl, r.wish, new Date(r.at).toLocaleString('en-IN')])].map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' })); };
+  const sounds = (k, name) => {
+    const say = el('p', { role: 'status', textContent: d.info['sound_' + k] ? 'നിങ്ങളുടെ ഫയലാണ് ഇപ്പോൾ.' : 'സൈറ്റിന്റെ സ്വന്തം ശബ്ദമാണ് ഇപ്പോൾ.' }), f = el('input', { type: 'file', accept: 'audio/*', id: 'f_' + k });
+    f.onchange = async () => {
+      const x = f.files[0]; if (!x) return; if (x.size > 8e6) return say.textContent = 'ഫയൽ 8 MB-യിൽ കൂടുതലാണ്. ചെറിയ ഒന്ന് തിരഞ്ഞെടുക്കൂ.';
+      say.textContent = 'അപ്‌ലോഡ് ചെയ്യുന്നു';
+      try { const raw = await x.arrayBuffer(), c = new (window.AudioContext || window.webkitAudioContext)(); await c.decodeAudioData(raw.slice(0)).catch(() => { throw Error('audio'); }).finally(() => c.close()); const r = await fetch('/api/family/sound/' + k, { method: 'PUT', headers: { 'x-key': key }, body: raw }); if (!r.ok) throw Error(r.status); d.info = await r.json(); say.textContent = `${x.name} സേവ് ചെയ്തു.`; back.hidden = false; }
+      catch (e) { say.textContent = e.message === 'audio' ? 'ഈ ഫയൽ ഓഡിയോ ആയി തുറക്കാനായില്ല. MP3 ഒന്ന് നോക്കൂ.' : 'അപ്‌ലോഡ് ആയില്ല. വീണ്ടും ശ്രമിക്കൂ.'; }
+    };
+    const back = el('button', { type: 'button', className: 'plain', textContent: 'സൈറ്റിന്റെ ശബ്ദം മതി', hidden: !d.info['sound_' + k], onclick: async () => { try { await api('/sound/' + k, 'DELETE'); f.value = ''; back.hidden = true; say.textContent = 'സൈറ്റിന്റെ സ്വന്തം ശബ്ദമാണ് ഇപ്പോൾ.'; } catch { say.textContent = 'ആയില്ല. വീണ്ടും അമർത്തൂ.'; } } });
+    return el('div', { className: 'snd' }, el('label', {}, name, f), say, back);
+  };
   let sheet = await poster(d.info);
   const dl = el('button', { className: 'go', type: 'button', textContent: 'QR ഡൗൺലോഡ്' }); dl.onclick = () => sheet.toBlob(b => save('honeybee-qr.png', b));
   m.replaceChildren(el('h1', { textContent: `${d.list.length} അതിഥികൾ ഊഹിച്ചു` }), jars, wall,
     el('section', {}, el('h2', { textContent: 'പേരുകളും വിവരങ്ങളും' }), form), el('section', { className: 'mid' }, el('h2', { textContent: 'QR പോസ്റ്റർ' }), sheet, dl),
+    el('section', {}, el('h2', { textContent: 'സൗണ്ട്' }), sounds('music', 'ബാക്ക്ഗ്രൗണ്ട് മ്യൂസിക്'), sounds('bee', 'തേനീച്ചയുടെ ശബ്ദം'), el('p', { textContent: 'MP3 അല്ലെങ്കിൽ M4A, 8 MB വരെ. ഉപയോഗിക്കാൻ അനുവാദമുള്ള ഓഡിയോ മാത്രം ഇടുക.' })),
     el('section', {}, el('h2', { textContent: 'ഉത്തരങ്ങൾ' }), ...(list.length ? [csv, ...list, remover('എല്ലാ ഉത്തരങ്ങളും മായ്ക്കുക', '/all')] : [el('p', { textContent: 'ഇതുവരെ ആരും ഉത്തരം അയച്ചിട്ടില്ല. QR പോസ്റ്റർ വാതിൽക്കൽ വെക്കൂ.' })])));
 }
 draw();

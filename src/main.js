@@ -1,5 +1,6 @@
 import { startScene } from './scene.js';
 import { makeSound } from './sound.js';
+import beeFile from './bee.mp3';
 
 const $ = s => document.querySelector(s);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
@@ -38,6 +39,7 @@ async function call(path, opt) {
 }
 
 const sound = makeSound(store.get('mute') === true);
+const BEE = Uint8Array.from(atob(beeFile), c => c.charCodeAt(0)).buffer; sound.file('bee', BEE);
 let scene = null;
 try { scene = startScene($('#sky')); } catch (e) { console.warn(e); document.body.classList.add('flat'); }
 
@@ -206,7 +208,7 @@ $('#fly').onclick = () => { // one tap plays the whole flight; touching the scre
 history.scrollRestoration = 'manual';
 words();
 const shown = new Promise(r => setTimeout(r, 2900));
-const got = call('/api/info').then(d => { info = d; words(); }).catch(() => { });
+const got = call('/api/info').then(d => { info = d; words(); for (const k of ['music', 'bee']) if (d['sound_' + k]) fetch(`/api/sound/${k}?${d['sound_' + k]}`).then(r => r.ok ? r.blob() : Promise.reject()).then(async b => sound.file(k, k === 'bee' ? await b.arrayBuffer() : new Blob([b], { type: 'audio/mpeg' }))).catch(() => { }); }).catch(() => { });
 if (ans.sent) { step = 4; if (!ans.due) ans.saved ??= ans.guess; scene?.go(4); if (ans.due) deliver(); else pull(); }
 document.documentElement.style.overflow = 'hidden';
 Promise.all([shown, Promise.race([got, new Promise(r => setTimeout(r, 5000))]), document.fonts.ready]).then(() => {

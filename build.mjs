@@ -2,7 +2,7 @@
 // node build.mjs demo   -> demo.html, one self-contained sample page with no server
 import { build } from 'esbuild'; import fs from 'node:fs'; import path from 'node:path';
 const demo = process.argv[2] === 'demo', rd = f => fs.readFileSync(f, 'utf8'), hash = rd('family-key.sha256').trim();
-const run = async (entry, o) => (await build({ entryPoints: [entry], bundle: true, minify: true, write: false, outdir: 'dist', format: 'esm', target: 'es2022', ...o })).outputFiles;
+const run = async (entry, o) => (await build({ entryPoints: [entry], bundle: true, minify: true,  write: false, outdir: 'dist', format: 'esm', target: 'es2022', ...o, loader: { '.mp3': 'base64', ...o?.loader } })).outputFiles;
 if (demo) {
   const css = (await run('src/all.css', { loader: { '.woff2': 'dataurl', '.woff': 'empty' } }))[0].text, js = (await run('src/main.js'))[0].text.replace(/<\/script/g, '<\\/script');
   const D = { info: globalThis.process?.env.N ? { mother_ml: 'അനു', father_ml: 'അരുൺ' } : {}, results: { boy: 7, girl: 9, boyNames: [{ name: 'ആദി', n: 2 }, { name: 'Neil', n: 1 }], girlNames: [{ name: 'Honey', n: 3 }, { name: 'മിയ', n: 1 }] } };

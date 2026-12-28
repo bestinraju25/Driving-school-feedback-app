@@ -4,12 +4,14 @@ const KEY_HASH = '__KEY_HASH__';
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
 const FIELDS = { mother_ml: 40, father_ml: 40, mother_en: 40, father_en: 40, date: 60, place: 120, note: 300, qr_line: 60 };
+const PART = 1e6, MAX_SOUND = 8e6;
 let ready;
 const setup = db => ready ??= db.batch([
   db.prepare('CREATE TABLE IF NOT EXISTS guesses (id TEXT PRIMARY KEY, guest TEXT NOT NULL, guess TEXT NOT NULL, boy TEXT NOT NULL, girl TEXT NOT NULL, wish TEXT NOT NULL, at INTEGER NOT NULL)'),
+  db.prepare('CREATE TABLE IF NOT EXISTS sounds (k TEXT, part INTEGER, data BLOB NOT NULL, PRIMARY KEY (k, part))'),
   db.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)')
 ]).catch(e => { ready = null; throw e; });
-const info = async db => Object.fromEntries((await db.prepare('SELECT k, v FROM settings').all()).results.filter(r => r.k in FIELDS).map(r => [r.k, r.v]));
+const info = async db => Object.fromEntries((await db.prepare('SELECT k, v FROM settings').all()).results.filter(r => r.k in FIELDS || r.k.startsWith('sound_')).map(r => [r.k, r.v]));
 async function isFamily(req) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(req.headers.get('x-key') || ''));
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('') === KEY_HASH;
@@ -26,6 +28,11 @@ const results = async db => { const { first, ...r } = await trip(db); return r; 
 async function api(req, env, path) {
   const db = env.DB, m = req.method;
   if (path === '/api/info' && m === 'GET') { await setup(db); return json(await info(db)); }
+  const snd = path.match(/^\/api\/(family\/)?sound\/(music|bee)$/);
+  if (snd && !snd[1] && m === 'GET') { // the version in the address changes with every new file, so phones may keep it
+    const { results: p } = await db.prepare('SELECT data FROM sounds WHERE k=? ORDER BY part').bind(snd[2]).all();
+    return p.length ? new Response(new Blob(p.map(r => new Uint8Array(r.data))), { headers: { 'content-type': 'application/octet-stream', 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=31536000, immutable' } }) : json({ error: 'not found' }, 404);
+  }
   if (path === '/api/results' && m === 'GET') return json(await results(db));
   if (path === '/api/guess' && m === 'POST') {
     const b = JSON.parse((await req.text()).slice(0, 4000));
@@ -43,6 +50,12 @@ async function api(req, env, path) {
       const b = await req.json();
       await db.batch(Object.keys(FIELDS).map(k => db.prepare('INSERT INTO settings VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, clean(b[k], FIELDS[k]))));
       return json(await info(db));
+    }
+    if (snd && (m === 'PUT' || m === 'DELETE')) {
+      const k = snd[2], buf = m === 'PUT' ? await req.arrayBuffer() : null; if (buf && (!buf.byteLength || buf.byteLength > MAX_SOUND)) return json({ error: 'size' }, 413);
+      const todo = [db.prepare('DELETE FROM sounds WHERE k=?').bind(k), db.prepare('DELETE FROM settings WHERE k=?').bind('sound_' + k)];
+      if (buf) { for (let i = 0; i * PART < buf.byteLength; i++) todo.push(db.prepare('INSERT INTO sounds VALUES (?,?,?)').bind(k, i, buf.slice(i * PART, (i + 1) * PART))); todo.push(db.prepare('INSERT INTO settings VALUES (?,?)').bind('sound_' + k, Date.now().toString(36))); }
+      await db.batch(todo); return json(await info(db));
     }
     const id = path.slice('/api/family/'.length);
     if (m === 'PUT') {

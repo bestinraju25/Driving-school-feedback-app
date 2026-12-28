@@ -1,4 +1,4 @@
-// All sounds are made here with Web Audio; there are no sound files.
+// Sounds are made here with Web Audio, except the bee (src/bee.mp3) and any files the family adds on its page.
 // They start with the guest's first tap, because phones do not allow sound before that.
 export function build(ctx, out) {
   const now = () => ctx.currentTime, G = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
@@ -12,11 +12,12 @@ export function build(ctx, out) {
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g).connect(to); o.start(t); o.stop(t + dur + .02);
   };
   const pluck = (f, t, vol, to = fx) => { tone(f, t, 1.5, vol, to); tone(f * 2, t, .7, vol * .3, to); tone(f * 5.4, t, .09, vol * .18, to); }; // a small thumb piano
-  // wings: two rough tones beating against each other, softened, with a flutter
-  const wing = G(.0001, fx), soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 900; soft.Q.value = .8;
-  const flut = G(.7, soft), lfo = ctx.createOscillator(); lfo.frequency.value = 27; lfo.connect(G(.3, flut.gain)); lfo.start(); soft.connect(wing);
-  const reeds = [172, 176.5, 345].map((f, i) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(G(i === 2 ? .12 : .3, flut)); o.start(); return [o, f]; });
-  const buzz = (dur, vol = .22, bend = 1.35) => { const t = now(), g = wing.gain; g.cancelScheduledValues(t); g.setTargetAtTime(vol, t, .12); g.setTargetAtTime(.0001, t + dur * .7, dur * .14); for (const [o, f] of reeds) { o.frequency.cancelScheduledValues(t); o.frequency.setTargetAtTime(f * bend, t, .2); o.frequency.setTargetAtTime(f, t + dur * .45, dur * .2); } };
+  // wings: a real bee, softened a little
+  const wing = G(.0001, fx), soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 3600; soft.Q.value = .8;
+  soft.connect(wing);
+  let reel = null, pitch = 1; // the bee recording, going round
+  const bee = buf => { reel?.stop(); reel = ctx.createBufferSource(); reel.buffer = buf; reel.loop = true; reel.playbackRate.value = pitch; reel.connect(soft); reel.start(); };
+  const buzz = (dur, vol = .22, bend = 1.2) => { const t = now(), g = wing.gain; g.cancelScheduledValues(t); g.setTargetAtTime(vol * 1.6, t, .12); g.setTargetAtTime(.0001, t + dur * .7, dur * .14); if (reel) { const r = reel.playbackRate; r.cancelScheduledValues(t); r.setTargetAtTime(bend, t, .2); r.setTargetAtTime(1, t + dur * .45, dur * .2); } };
   let hum = 0;
   const S = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.26, 739.99, 880];
   // background: four slow chords and a wandering lullaby on top
@@ -28,6 +29,7 @@ export function build(ctx, out) {
     beat++; at += .46;
   } };
   return {
+    bee, music,
     play: (v = .5) => { music.gain.setTargetAtTime(v, now(), 1.2); at = Math.max(at, now() + .1); }, step: () => step(now() + 1.2), all: end => { at = .05; step(end); },
     fly: speed => { hum += (Math.min(1, speed) - hum) * .2; if (now() > quiet) wing.gain.setTargetAtTime(.0001 + hum * .12, now(), .12); },
     buzz: (d, v, b) => { quiet = now() + d; buzz(d, v, b); },
@@ -43,14 +45,20 @@ export function build(ctx, out) {
 }
 let quiet = 0;
 export function makeSound(muted) {
-  let ctx = null, kit = null, off = muted, timer = 0;
+  let ctx = null, kit = null, off = muted, song = null, songOn = false; const files = {};
+  const useBee = () => { if (ctx && files.bee) ctx.decodeAudioData(files.bee.slice(0)).then(b => kit.bee(b)).catch(() => { }); };
+  const useSong = () => { // the family's own music takes the place of the lullaby
+    if (!ctx || !files.music) return; if (!song) { song = new Audio(URL.createObjectURL(files.music)); song.loop = true; const v = ctx.createGain(); v.gain.value = .4; ctx.createMediaElementSource(song).connect(v).connect(ctx.destination); }
+    if (song.paused) song.play().then(() => { songOn = true; kit.music.gain.cancelScheduledValues(0); kit.music.gain.setTargetAtTime(.0001, ctx.currentTime, .4); }).catch(() => { });
+  };
   const wake = () => {
     if (off) return;
     if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { off = true; return; }
-      const squash = ctx.createDynamicsCompressor(); squash.connect(ctx.destination); kit = build(ctx, squash); kit.play(); timer = setInterval(() => ctx.state === 'running' && kit.step(), 250); }
-    if (ctx.state !== 'running') ctx.resume().then(() => kit.play()).catch(() => { });
+      const squash = ctx.createDynamicsCompressor(); squash.connect(ctx.destination); kit = build(ctx, squash); kit.play(); useBee(); setInterval(() => ctx.state === 'running' && !songOn && kit.step(), 250); }
+    if (ctx.state !== 'running') ctx.resume().then(() => { if (!songOn) kit.play(); }).catch(() => { });
+    useSong();
   };
-  for (const n of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(n, () => { if (!ctx || ctx.state !== 'running') wake(); }, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : off || wake(); });
-  return new Proxy({ mute(v) { off = v; if (v) ctx?.suspend(); else wake(); }, get state() { return ctx?.state; } }, { get: (o, k) => k in o ? o[k] : (...a) => { if (!off && ctx?.state === 'running') kit[k](...a); } });
+  for (const n of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(n, () => { if (!ctx || ctx.state !== 'running' || (files.music && !songOn)) wake(); }, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden) { ctx.suspend(); song?.pause(); } else if (!off) wake(); } });
+  return new Proxy({ mute(v) { off = v; if (v) { ctx?.suspend(); song?.pause(); } else wake(); }, file(k, v) { files[k] = v; if (k === 'bee') useBee(); }, get state() { return ctx?.state; } }, { get: (o, k) => k in o ? o[k] : (...a) => { if (!off && ctx?.state === 'running') kit[k](...a); } });
 }
