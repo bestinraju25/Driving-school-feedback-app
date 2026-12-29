@@ -3,8 +3,13 @@ import { length, trim } from './trim.js';
 const CLIP = 150, clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const el = (tag, p = {}, ...c) => { const e = Object.assign(document.createElement(tag), p); e.append(...c); return e; };
 const m = document.querySelector('#m');
-let key = location.hash.slice(1); try { if (key) localStorage.setItem('family', key); else key = localStorage.getItem('family') || ''; } catch { }
-history.replaceState(null, '', location.pathname);
+let key = '';
+function take(k) { // from the private link; remembered on this device
+  k = k.trim().split('#').pop().trim(); try { if (k) localStorage.setItem('family', k); else k = localStorage.getItem('family') || ''; } catch { }
+  key = k; history.replaceState(null, '', location.pathname);
+}
+take(location.hash);
+addEventListener('hashchange', () => { if (location.hash.length > 1) { take(location.hash); draw(); } }); // the link opened in a tab that already shows this page
 const api = async (path = '', method = 'GET', body) => { const r = await fetch('/api/family' + path, { method, headers: { 'x-key': key }, body: body && JSON.stringify(body) }); if (!r.ok) throw Error(r.status); return r.json(); };
 const QR_LINE = 'Scan to name our little bee';
 const NAME = { boy: 'ആൺകുഞ്ഞ്', girl: 'പെൺകുഞ്ഞ്' };
@@ -26,7 +31,11 @@ function remover(text, path) { // the second tap within four seconds deletes
   return b;
 }
 async function draw() {
-  let d; try { d = await api(); } catch (e) { m.replaceChildren(el('h1', { textContent: 'തുറക്കാനായില്ല' }), el('p', { textContent: e.message === '403' ? 'വീട്ടുകാർക്കുള്ള സ്വകാര്യ ലിങ്ക് മുഴുവനായി തുറക്കുക.' : 'ഇന്റർനെറ്റ് നോക്കി പേജ് വീണ്ടും തുറക്കുക.' })); return; }
+  let d; try { d = await api(); } catch (e) { if (e.message === '403') {
+    const box = el('input', { id: 'link', autocomplete: 'off', placeholder: 'https://…/family#…' }), f = el('form', {}, el('label', {}, 'അഡ്മിൻ ലിങ്ക് ഇവിടെ ഒട്ടിക്കുക', box), el('p', { className: 'err', role: 'alert', textContent: key ? 'ഈ ലിങ്ക് ശരിയല്ല. # കഴിഞ്ഞുള്ള ഭാഗം മുഴുവനുണ്ടോ എന്ന് നോക്കൂ.' : '' }), el('div', { className: 'row' }, el('button', { className: 'go', textContent: 'തുറക്കാം' })));
+    f.onsubmit = x => { x.preventDefault(); if (box.value.trim()) { take(box.value); draw(); } };
+    m.replaceChildren(el('h1', { textContent: 'വീട്ടുകാർക്ക് മാത്രം' }), f);
+  } else m.replaceChildren(el('h1', { textContent: 'തുറക്കാനായില്ല' }), el('p', { textContent: 'ഇന്റർനെറ്റ് നോക്കി പേജ് വീണ്ടും തുറക്കുക.' })); return; }
   const inp = (k, label, ph = '') => el('label', {}, label, el('input', { name: k, value: d.info[k] || '', placeholder: ph, maxLength: { note: 300, place: 120, date: 60, qr_line: 60 }[k] || 40 }));
   const msg = el('p', { role: 'status' }), form = el('form', {}, el('div', { className: 'two' }, inp('mother_ml', 'അമ്മയുടെ പേര്'), inp('father_ml', 'അച്ഛന്റെ പേര്'), inp('mother_en', 'അമ്മ (English)'), inp('father_en', 'അച്ഛൻ (English)')), inp('date', 'തീയതിയും സമയവും'), inp('place', 'സ്ഥലം'), inp('note', 'മറ്റെന്തെങ്കിലും'), inp('qr_line', 'QR-ന്റെ താഴത്തെ വരി', QR_LINE), el('div', { className: 'row' }, el('button', { className: 'go', textContent: 'സേവ് ചെയ്യാം' })), msg);
   form.onsubmit = async e => { e.preventDefault(); try { d.info = await api('', 'PUT', Object.fromEntries(new FormData(form))); msg.textContent = 'സേവ് ചെയ്തു.'; sheet.replaceWith(sheet = await poster(d.info)); } catch { msg.textContent = 'സേവ് ആയില്ല. വീണ്ടും അമർത്തൂ.'; } };
