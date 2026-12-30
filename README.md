@@ -14,7 +14,7 @@ Runs on the Cloudflare free plan: one Worker and one D1 database. No Supabase, n
 
 1. `/portal` തുറന്ന് sign in ചെയ്യുക.
 2. **Add a school** അമർത്തി സ്കൂളിന്റെ പേര് നൽകുക. Address തനിയെ വരും, വേണമെങ്കിൽ മാറ്റാം.
-3. **Copy the message for the owner** അമർത്തി WhatsApp-ൽ owner-ക്ക് അയക്കുക. Password ഒരു തവണ മാത്രമേ കാണിക്കൂ.
+3. **Copy the message for the owner** അമർത്തി WhatsApp-ൽ owner-ക്ക് അയക്കുക. എല്ലാ സ്കൂളിന്റെയും ആദ്യ password ഒന്നുതന്നെ. Owner-ക്ക് **Manage → Change password** വഴി മാറ്റാം.
 4. Staff-ന്റെ പേര്, photo, logo എന്നിവ owner page-ൽ **Manage** തുറന്ന് ചേർക്കാം.
 
 ആദ്യമായി `/portal` തുറക്കുമ്പോൾ ആദ്യത്തെ സ്കൂളിന്റെ owner password ചോദിക്കും. മറ്റാരും portal കൈവശപ്പെടുത്താതിരിക്കാനാണ് ഇത്.
@@ -23,7 +23,7 @@ Runs on the Cloudflare free plan: one Worker and one D1 database. No Supabase, n
 
 1. Open `/portal` and sign in.
 2. Press **Add a school** and type its name. The address is suggested and can be edited.
-3. Press **Copy the message for the owner** and send it. The password is shown only once.
+3. Press **Copy the message for the owner** and send it. Every school starts with the same owner password; the owner can change it under **Manage → Change password**.
 4. Staff, photos, logo, colours and wording are set on the school's owner page under **Manage**.
 
 The first time `/portal` is opened it asks for the owner password of the oldest school, so that nobody else can claim the portal. On a completely new database there is no school yet, so create the portal password straight after deploying.
@@ -42,7 +42,7 @@ A student gives a name and mobile number, or chooses to send without a name. Eac
 
 ## Forgotten password
 
-- A school owner: open the school in `/portal` and press **New owner password**.
+- A school owner: open the school in `/portal` and press **Reset owner password**.
 - The portal admin: in Cloudflare, open the D1 database, then **Console**, and run `DELETE FROM portal WHERE key = 'password'`. Open `/portal` and create a new one with the oldest school's owner password.
 
 ## Files

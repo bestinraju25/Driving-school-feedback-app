@@ -4,12 +4,8 @@ const link = (slug, owner) => `${location.origin}/${slug}${owner ? '/admin' : ''
 const copy = async (text, message) => { try { await navigator.clipboard.writeText(text); toast(message); } catch { toast('Copying is not allowed here. Press and hold the text instead.'); } };
 const day = t => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
-// Letters and numbers that are hard to mix up; about 54 bits.
-function newPassword() {
-  const set = 'abcdefghjkmnpqrstuvwxyz23456789', out = [];
-  while (out.length < 11) { const n = crypto.getRandomValues(new Uint8Array(1))[0]; if (n < 248) out.push(set[n % 31]); }
-  return out.join('').replace(/^(.{4})(.{4})/, '$1-$2-');
-}
+// Every school starts with this owner password, and goes back to it when it is reset.
+const FIRST_PASSWORD = 'qwer1234';
 // "ALFA Driving School" becomes "alfa".
 const suggest = name => { const all = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); return (all.replace(/(^|-)(the|motor|driving|school|institute|academy|of|and)(?=-|$)/g, '').replace(/^-+|-+$/g, '') || all).slice(0, 30).replace(/-+$/, ''); };
 
@@ -66,17 +62,16 @@ function add() {
   form.elements.name.oninput = () => { if (!typed) slug.value = suggest(form.elements.name.value); };
   slug.oninput = () => { typed = !!slug.value; slug.value = slug.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); };
   onSubmit(form, async f => {
-    const secret = newPassword(), school = { name: f.get('name').trim(), slug: f.get('slug') };
-    await api('/portal/schools', 'POST', { ...school, key: await stretch(secret) });
+    const school = { name: f.get('name').trim(), slug: f.get('slug') };
+    await api('/portal/schools', 'POST', { ...school, key: await stretch(FIRST_PASSWORD) });
     await load();
-    handover(school, secret, 'School added');
+    handover(school, 'School added');
   });
 }
-// The only time the password is visible: the server keeps just a hash of it.
-function handover(s, secret, title) {
-  const message = `${s.name}: student feedback\n\nLink for students:\n${link(s.slug)}\n\nOwner page:\n${link(s.slug, true)}\nPassword: ${secret}\n\nPlease change the password after signing in: Manage, Change password.`;
-  sheet(title, `<p>Send this to the owner of ${esc(s.name)}. The password is shown only now.</p>
-    <dl class="facts"><dt>Link for students</dt><dd>${esc(link(s.slug))}</dd><dt>Owner page</dt><dd>${esc(link(s.slug, true))}</dd><dt>Owner password</dt><dd class="secret">${secret}</dd></dl>
+function handover(s, title) {
+  const message = `${s.name}: student feedback\n\nLink for students:\n${link(s.slug)}\n\nOwner page:\n${link(s.slug, true)}\nPassword: ${FIRST_PASSWORD}\n\nYou can change the password on the owner page: Manage, Change password.`;
+  sheet(title, `<p>Send this to the owner of ${esc(s.name)}. </p>
+    <dl class="facts"><dt>Link for students</dt><dd>${esc(link(s.slug))}</dd><dt>Owner page</dt><dd>${esc(link(s.slug, true))}</dd><dt>Owner password</dt><dd class="secret">${FIRST_PASSWORD}</dd></dl>
     <button class="btn go" id="copy-all">Copy the message for the owner</button><a class="btn" href="/${s.slug}/admin" target="_blank" rel="noopener">Set up the school myself</a>`);
   $('copy-all').onclick = () => copy(message, 'Copied. Paste it in WhatsApp.');
 }
@@ -86,17 +81,17 @@ function manage(s) {
     <div class="list menu"><a href="/${s.slug}/admin" target="_blank" rel="noopener"><span>Open the owner page<small>See results, add staff, change the design</small></span>${icon('forward')}</a>
       <a href="/${s.slug}" target="_blank" rel="noopener"><span>Open the student page<small>${esc(link(s.slug).replace(/^https?:\/\//, ''))}</small></span>${icon('forward')}</a>
       <button id="copy-link"><span>Copy the student link</span>${icon('forward')}</button>
-      <button id="reset"><span>New owner password<small>If the owner forgot it. The old one stops working.</small></span>${icon('forward')}</button>
+      <button id="reset"><span>Reset owner password<small>${s.firstPassword ? `It is ${FIRST_PASSWORD} now.` : `The owner has their own password. Resetting makes it ${FIRST_PASSWORD}.`}</small></span>${icon('forward')}</button>
       <button id="pause"><span>${s.active ? 'Pause this school<small>Closes the student and owner pages. Nothing is deleted.</small>' : 'Open this school again<small>The student and owner pages work again.</small>'}</span>${icon('forward')}</button>
       <button id="delete"><span class="danger">Delete this school</span>${icon('forward')}</button></div>
     <form class="box flat" id="sure" hidden><p>This deletes all of ${esc(s.name)}'s feedback, staff and photos for ever. Type <b>${s.slug}</b> to confirm.</p><input name="confirm" autocomplete="off" autocapitalize="none" required aria-label="Type ${s.slug} to confirm"><button class="btn red go-red">Delete for ever</button></form>`);
   $('copy-link').onclick = () => copy(link(s.slug), 'Student link copied');
   let asked = false;
   act('reset', async b => {
-    if (!asked) { asked = true; b.querySelector('span').firstChild.textContent = 'Tap again to make a new password'; return; }
-    const secret = newPassword();
-    await api('/portal/schools/' + s.slug, 'PUT', { key: await stretch(secret) });
-    handover(s, secret, 'New password');
+    if (!asked) { asked = true; b.querySelector('span').firstChild.textContent = `Tap again to make it ${FIRST_PASSWORD}`; return; }
+    await api('/portal/schools/' + s.slug, 'PUT', { key: await stretch(FIRST_PASSWORD) });
+    await load();
+    handover(s, 'Password reset');
   });
   act('pause', async () => { await api('/portal/schools/' + s.slug, 'PUT', { active: !s.active }); d.close(); await load(); toast(s.active ? 'Paused' : 'Open again'); });
   $('delete').onclick = () => { $('sure').hidden = false; $('sure').scrollIntoView({ block: 'end' }); $('sure').confirm.focus(); };

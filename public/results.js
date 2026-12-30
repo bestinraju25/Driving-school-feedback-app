@@ -59,7 +59,7 @@ function trend(p, W, H, labels) {
 const quote = c => `<blockquote><p class="quote">${esc(c.comment)}</p><small>${esc(c.student || 'No name given')}${c.rating ? `, rated ${c.rating}` : ''}</small></blockquote>`;
 
 function resultsShell() {
-  return `<div class="seg" role="group" aria-label="Period">${['week', 'month', 'year'].map(s => `<button data-span="${s}" aria-pressed="${span === s}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('')}</div>
+  return `${data.firstPassword ? `<a class="box glass tight nudge" href="#pass"><span class="grow"><b>Choose your own password</b><small>You still have the starting password, so others could guess it and see students' phone numbers.</small></span>${icon('forward')}</a>` : ''}<div class="seg" role="group" aria-label="Period">${['week', 'month', 'year'].map(s => `<button data-span="${s}" aria-pressed="${span === s}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('')}</div>
     <div class="stepper"><button class="btn round glass" id="earlier" aria-label="Earlier">${icon('back')}</button><h2 id="period" aria-live="polite"></h2><button class="btn round glass" id="later" aria-label="Later">${icon('forward')}</button></div>
     <div id="results" class="results"></div>`;
 }

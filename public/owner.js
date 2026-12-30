@@ -57,7 +57,7 @@ const gone = data.people.filter(p => p.removed);
       : `<form class="box glass" id="tg"><p>Get a Telegram message for each new feedback.</p><ol class="soft"><li>In Telegram, open @BotFather and send /newbot.</li><li>Send "hi" to your new bot.</li><li>Paste the bot's token here.</li></ol><input name="token" aria-label="Bot token" autocomplete="off" required placeholder="Bot token"><button class="btn go">Connect</button></form>`;
   },
   pass() {
-    return `<form class="box glass" id="pass"><input name="username" value="${esc(SLUG)}" autocomplete="username" hidden><label class="f">Current password<input name="old" type="password" required autocomplete="current-password"></label><label class="f">New password (10 characters or more)<input name="p" type="password" required minlength="10" autocomplete="new-password"></label><button class="btn go">Change password</button></form>`;
+    return `<form class="box glass" id="pass"><input name="username" value="${esc(SLUG)}" autocomplete="username" hidden><label class="f">Current password<input name="old" type="password" required autocomplete="current-password"></label><label class="f">New password (8 characters or more)<input name="p" type="password" required minlength="8" autocomplete="new-password"></label><button class="btn go">Change password</button></form>`;
   },
 };
 // The pages inside Manage: a title and one line on what is there.

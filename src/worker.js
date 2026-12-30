@@ -211,7 +211,7 @@ async function dashboard(db, s) {
   for (const o of office) { const x = by.get(o.submission_id); if (x) x.office = { rating: o.rating, comment: o.comment, tags: JSON.parse(o.tags) }; }
   const score = new Map(scores.map(x => [x.id, x]));
   return {
-    school: s.school, telegram: !!(s.tg_token && s.tg_chat), ...totals[0], feedback: [...by.values()],
+    school: s.school, telegram: !!(s.tg_token && s.tg_chat), firstPassword: !!s.first_password, ...totals[0], feedback: [...by.values()],
     people: people.map(p => ({ ...person(s)(p), count: score.get(p.id)?.n || 0, avg: score.get(p.id)?.avg ?? null })),
   };
 }
@@ -331,13 +331,14 @@ async function portalApi(db, req, at, body) {
     const now = new Date(Date.now() + 198e5), month = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 198e5;
     const [schools, scores] = (await db.batch([
       db.prepare(`SELECT s.slug, s.active, s.created_at, n.value name, (SELECT v FROM school_images WHERE school = s.slug AND key = 'logo') logo,
+          (SELECT 1 FROM school_settings WHERE school = s.slug AND key = 'first_password') first_password,
           (SELECT COUNT(*) FROM instructors WHERE school = s.slug AND active = 1) people, COUNT(f.id) total, SUM(f.created_at >= ?) month, MAX(f.created_at) last
         FROM schools s LEFT JOIN school_settings n ON n.school = s.slug AND n.key = 'school' LEFT JOIN submissions f ON f.school = s.slug
         GROUP BY s.slug ORDER BY name COLLATE NOCASE`).bind(month),
       db.prepare(`SELECT f.school, AVG(r.rating) avg FROM reviews r JOIN submissions f ON f.id = r.submission_id WHERE f.created_at >= ? GROUP BY 1`).bind(month),
     ])).map(r => r.results);
     const avg = new Map(scores.map(x => [x.school, x.avg]));
-    return json({ schools: schools.map(x => ({ slug: x.slug, name: x.name || x.slug, active: !!x.active, created: x.created_at, people: x.people, total: x.total, month: x.month || 0, last: x.last,
+    return json({ schools: schools.map(x => ({ slug: x.slug, name: x.name || x.slug, active: !!x.active, firstPassword: !!x.first_password, created: x.created_at, people: x.people, total: x.total, month: x.month || 0, last: x.last,
       avg: avg.get(x.slug) ?? null, logo: x.logo ? `/api/s/${x.slug}/image/logo?v=${x.logo}` : '' })) });
   }
   if (at === 'POST /schools') {
@@ -350,7 +351,7 @@ async function portalApi(db, req, at, body) {
     if (await school(db, slug)) throw taken();
     await db.batch([
       db.prepare(`INSERT INTO schools VALUES (?, 1, ?)`).bind(slug, Date.now()),
-      put(db, s, 'school', name), put(db, s, 'secret', random(32)), put(db, s, 'password', password),
+      put(db, s, 'school', name), put(db, s, 'secret', random(32)), put(db, s, 'password', password), put(db, s, 'first_password', '1'),
     ]).catch(e => { throw /UNIQUE/i.test(e.message) ? taken() : e; });
     return json({ slug }, 201);
   }
@@ -366,7 +367,7 @@ async function portalApi(db, req, at, body) {
   if (!s) throw new Fail(404, 'That school does not exist.');
   if (method === 'PUT') {
     if (typeof body.active === 'boolean') await db.prepare(`UPDATE schools SET active = ? WHERE slug = ?`).bind(+body.active, slug).run();
-    if (body.key) await put(db, s, 'password', await hashKey(body.key, random(16))).run(); // also signs the owner out everywhere
+    if (body.key) await db.batch([put(db, s, 'password', await hashKey(body.key, random(16))), put(db, s, 'first_password', '1')]); // also signs the owner out everywhere
     return json({ ok: true });
   }
   if (body.confirm !== slug) throw new Fail(400, `Type ${slug} to delete this school.`);
@@ -451,7 +452,7 @@ async function api(req, env, ctx) {
     await limit(db, req, s, 'login', 8, 15);
     if (!(await checkKey(body.old, s.password))) throw new Fail(400, 'The current password is wrong.');
     const password = await hashKey(body.key, random(16));
-    await put(db, s, 'password', password).run();
+    await db.batch([put(db, s, 'password', password), drop(db, s, 'first_password')]);
     return json({ ok: true }, 200, await sessionCookie({ ...s, password }));
   }
   if (at === 'POST /owner/telegram') {
