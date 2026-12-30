@@ -411,9 +411,7 @@ async function api(req, env, ctx) {
     return new Response(new Uint8Array(r.data), { headers: { 'Content-Type': r.type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });
   }
 
-  // The portal admin can open every owner page, also while a school is paused.
-  const visiting = path.startsWith('/owner/') && await signedIn(req, await portalSettings(db));
-  if (!s.active && !visiting) throw new Fail(403, 'This page is closed for now. Please ask the school.');
+  if (!s.active) throw new Fail(403, 'This page is closed for now. Please ask the school.');
 
   if (at === 'GET /start') {
     const { results } = await db.prepare(`${PEOPLE} AND active = 1 ORDER BY sort, name`).bind(slug).all();
@@ -424,7 +422,7 @@ async function api(req, env, ctx) {
     await submit(db, body, s, ctx);
     return json({ ok: true }, 201);
   }
-  if (at === 'GET /owner/state') return json({ school: s.school, look: await look(db, s), signedIn: visiting || await signedIn(req, s) });
+  if (at === 'GET /owner/state') return json({ school: s.school, look: await look(db, s), signedIn: await signedIn(req, s) });
   if (at === 'POST /owner/login') {
     await limit(db, req, s, 'login', 8, 15);
     if (!s.password || !(await checkKey(body.key, s.password))) throw new Fail(401, 'Wrong password.');
@@ -433,7 +431,7 @@ async function api(req, env, ctx) {
   if (at === 'POST /owner/logout') return json({ ok: true }, 200, cookie(s, '', 0));
 
   if (!path.startsWith('/owner/')) throw new Fail(404, 'Not found.');
-  if (!visiting && !(await signedIn(req, s))) throw new Fail(401, 'Please sign in again.');
+  if (!(await signedIn(req, s))) throw new Fail(401, 'Please sign in again.');
 
   if (at === 'GET /owner/period') return json(await periodStats(db, s, url.searchParams));
   if (at === 'GET /owner/data') return json({ ...await dashboard(db, s), tags: tagsOf(s), skills: skillsOf(s), look: await look(db, s) });

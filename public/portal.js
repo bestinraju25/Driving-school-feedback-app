@@ -15,7 +15,7 @@ function gate(state) {
     ${state.setup ? '<p class="soft">With this password you manage every school. Only you should have it.</p>' : ''}
     ${state.setup && state.proof ? `<label class="f">Owner password of ${esc(state.proof)}<input name="proof" type="password" required autocomplete="off"></label>` : ''}
     <input name="username" value="portal" autocomplete="username" hidden>
-    <label class="f">${state.setup ? 'New portal password (10 characters or more)' : 'Password'}<input name="p" type="password" required minlength="${state.setup ? 10 : 1}" autocomplete="${state.setup ? 'new' : 'current'}-password"></label>
+    <label class="f">${state.setup ? 'New portal password (8 characters or more)' : 'Password'}<input name="p" type="password" required minlength="${state.setup ? 8 : 1}" autocomplete="${state.setup ? 'new' : 'current'}-password"></label>
     <button class="btn go">${state.setup ? 'Save and open' : 'Sign in'}</button></form>`;
   onSubmit(document.querySelector('form'), async f => {
     const proof = f.get('proof');
@@ -78,7 +78,7 @@ function handover(s, title) {
 
 function manage(s) {
   const d = sheet(esc(s.name), `<div class="overall"><span class="score ${level(s.avg)[0]}">${one(s.avg)}</span><div><h3>${s.active ? level(s.avg)[1] + (s.avg ? ' this month' : '') : 'Paused'}</h3><p class="soft">${plural(s.month, 'student')} this month, ${s.total} in all. ${s.people} staff listed.${s.last ? ` Last feedback ${day(s.last)}.` : ''}</p></div></div>
-    <div class="list menu"><a href="/${s.slug}/admin" target="_blank" rel="noopener"><span>Open the owner page<small>See results, add staff, change the design</small></span>${icon('forward')}</a>
+    <div class="list menu"><a href="/${s.slug}/admin" target="_blank" rel="noopener"><span>Open the owner page<small>Asks for this school's owner password</small></span>${icon('forward')}</a>
       <a href="/${s.slug}" target="_blank" rel="noopener"><span>Open the student page<small>${esc(link(s.slug).replace(/^https?:\/\//, ''))}</small></span>${icon('forward')}</a>
       <button id="copy-link"><span>Copy the student link</span>${icon('forward')}</button>
       <button id="reset"><span>Reset owner password<small>${s.firstPassword ? `It is ${FIRST_PASSWORD} now.` : `The owner has their own password. Resetting makes it ${FIRST_PASSWORD}.`}</small></span>${icon('forward')}</button>
@@ -104,7 +104,7 @@ function manage(s) {
   };
 }
 function password() {
-  const d = sheet('Change portal password', `<form class="box flat"><input name="username" value="portal" autocomplete="username" hidden><label class="f">Current password<input name="old" type="password" required autocomplete="current-password"></label><label class="f">New password (10 characters or more)<input name="p" type="password" required minlength="10" autocomplete="new-password"></label><button class="btn go">Change password</button></form>`);
+  const d = sheet('Change portal password', `<form class="box flat"><input name="username" value="portal" autocomplete="username" hidden><label class="f">Current password<input name="old" type="password" required autocomplete="current-password"></label><label class="f">New password (8 characters or more)<input name="p" type="password" required minlength="8" autocomplete="new-password"></label><button class="btn go">Change password</button></form>`);
   onSubmit(d.querySelector('form'), async f => { await api('/portal/password', 'POST', { old: await stretch(f.get('old')), key: await stretch(f.get('p')) }); d.close(); toast('Password changed'); });
 }
 
