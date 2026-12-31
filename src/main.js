@@ -12,7 +12,7 @@ const TEXT = {
     ask: (n, w) => n === 1 ? `ഹായ്! ഞാൻ ${w}. എനിക്ക് എന്ത് പേരിടും?` : `ഇനി എന്റെ ഊഴം! ഞാൻ ${w}. എനിക്കും ഒരു പേര് പറയാമോ?`, boyBee: 'ബേബി ബോയ് ബീ', girlBee: 'ബേബി ഗേൾ ബീ', nice: n => `${n}! ഹായ്, നല്ല പേര്!`, name: 'നിങ്ങൾ നിർദ്ദേശിക്കുന്ന പേര്', nameHint: 'പേര് എഴുതൂ',
     q4: 'ഞാനാണ് ആ കുഞ്ഞുതേനീച്ച! ആശംസ തരാമോ?', you: 'നിങ്ങളുടെ പേര്', wish: 'ആശംസ (വേണമെങ്കിൽ മാത്രം)',
     next: 'അടുത്തത്', skip: 'പേര് തോന്നുന്നില്ല', back: 'പിന്നോട്ട്', send: 'അയയ്ക്കാം', sending: 'അയയ്ക്കുന്നു', needYou: 'നിങ്ങളുടെ പേര് എഴുതൂ.', fail: 'അയയ്ക്കാനായില്ല. ഇന്റർനെറ്റ് നോക്കൂ.',
-    thanks: n => `നന്ദി, ${n}!`, mine: 'നിങ്ങളുടെ ഊഹം', ahead: (w, n) => `${w} ${n} വോട്ടിന് മുന്നിൽ!`, tie: 'രണ്ടും ഒപ്പത്തിനൊപ്പം!', boyNames: 'ആൺപേരുകൾ', girlNames: 'പെൺപേരുകൾ', none: 'ആരും പറഞ്ഞിട്ടില്ല', again: 'വീണ്ടും അയയ്ക്കാം', sound: 'ശബ്ദം', change: 'എന്റെ ഉത്തരം മാറ്റാം', another: 'മറ്റൊരാൾക്ക് ഊഹിക്കാം', lang: 'English'
+    live: 'ഇപ്പോഴത്തെ വോട്ടുകൾ', thanks: n => `നന്ദി, ${n}!`, mine: 'നിങ്ങളുടെ ഊഹം', ahead: (w, n) => `${w} ${n} വോട്ടിന് മുന്നിൽ!`, tie: 'രണ്ടും ഒപ്പത്തിനൊപ്പം!', boyNames: 'ആൺപേരുകൾ', girlNames: 'പെൺപേരുകൾ', none: 'ആരും പറഞ്ഞിട്ടില്ല', again: 'വീണ്ടും അയയ്ക്കാം', sound: 'ശബ്ദം', change: 'എന്റെ ഉത്തരം മാറ്റാം', another: 'മറ്റൊരാൾക്ക് ഊഹിക്കാം', lang: 'English'
   },
   en: {
     invite: 'With love, we invite you', ceremony: '7th Month Ceremony', hero: 'Welcome to our seventh month homecoming ceremony', fly: 'Fly to the hive',
@@ -21,11 +21,13 @@ const TEXT = {
     ask: (n, w) => n === 1 ? `Hi! I’m the ${w}. What will you name me?` : `My turn! I’m the ${w}. Can you name me too?`, boyBee: 'baby boy bee', girlBee: 'baby girl bee', nice: n => `${n}! Ooh, I love it!`, name: 'Your suggestion', nameHint: 'Type a name',
     q4: 'I’m the little bee on the way! Do you have a wish for me?', you: 'Your name', wish: 'Your wish (optional)',
     next: 'Next', skip: 'No name in mind', back: 'Back', send: 'Send', sending: 'Sending', needYou: 'Enter your name.', fail: 'Not sent yet. Check your internet.',
-    thanks: n => `Thank you, ${n}!`, mine: 'Your guess', ahead: (w, n) => `${w} leads by ${n}!`, tie: 'It’s a tie!', boyNames: 'Boy names', girlNames: 'Girl names', none: 'None yet', again: 'Send again', sound: 'Sound', change: 'Change my answer', another: 'Let someone else guess', lang: 'മലയാളം'
+    live: 'Live votes', thanks: n => `Thank you, ${n}!`, mine: 'Your guess', ahead: (w, n) => `${w} leads by ${n}!`, tie: 'It’s a tie!', boyNames: 'Boy names', girlNames: 'Girl names', none: 'None yet', again: 'Send again', sound: 'Sound', change: 'Change my answer', another: 'Let someone else guess', lang: 'മലയാളം'
   }
 };
 const newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
-let lang = store.get('lang') || 'ml', info = {}, step = 0, ans = store.get('answer') || { id: newId() }, tally = null, busy = false;
+// the family's live preview (…/#board): only the board, from the live results; nothing is saved from it
+const PREVIEW = location.hash === '#board';
+let lang = store.get('lang') || 'ml', info = {}, step = 0, ans = PREVIEW ? { id: newId() } : store.get('answer') || { id: newId() }, tally = null, busy = false;
 const t = k => TEXT[lang][k];
 
 /* a sample page has no server: answers stay on this phone */
@@ -159,11 +161,11 @@ function board() {
     for (const x of L) { const li = k('li', { className: x.name.toLowerCase() === ans[g]?.trim().toLowerCase() ? 'mine' : '' }, k('span', { textContent: x.name }), k('b', { textContent: x.n })); li.style.setProperty('--w', x.n / top * 100 + '%'); ol.append(li); }
     lists.append(k('section', { className: g[0] }, k('h3', { textContent: t(g + 'Names') }), L.length ? ol : k('p', { className: 'none', textContent: t('none') })));
   }
-  return [k('h2', { textContent: t('thanks')(ans.guest) }), ...(late ? [k('p', { className: 'retry' }, t('fail') + ' ', k('button', { type: 'button', className: 'plain', textContent: t('again'), onclick: () => { late = false; show(); deliver(); } }))] : []), score, lists,
-    k('div', { className: 'row' }, k('button', { type: 'button', className: 'plain', textContent: t('change'), onclick: () => next(0) }), k('button', { type: 'button', className: 'plain', textContent: t('another'), onclick: () => { ans = { id: newId() }; late = false; keep(); next(0); } }))];
+  return [k('h2', { textContent: PREVIEW ? t('live') : t('thanks')(ans.guest) }),...(late ? [k('p', { className: 'retry' }, t('fail') + ' ', k('button', { type: 'button', className: 'plain', textContent: t('again'), onclick: () => { late = false; show(); deliver(); } }))] : []), score, lists,
+    ...(PREVIEW ? [] : [k('div', { className: 'row' }, k('button', { type: 'button', className: 'plain', textContent: t('change'), onclick: () => next(0) }), k('button', { type: 'button', className: 'plain', textContent: t('another'), onclick: () => { ans = { id: newId() }; late = false; keep(); next(0); } }))])];
 }
 const pull = () => call('/api/results').then(fresh).catch(() => { });
-if (!demo) setInterval(() => { if (step === 4 && !document.hidden && !busy && !ans.due) pull(); }, 20000); // the board stays live
+if (!demo) setInterval(() => { if (step === 4 && !document.hidden && !busy && !ans.due) pull(); }, PREVIEW ? 5000 : 20000); // the board stays live
 const keep = () => store.set('answer', ans);
 
 $('#card').addEventListener('submit', async e => {
@@ -213,10 +215,11 @@ history.scrollRestoration = 'manual';
 words();
 const shown = new Promise(r => setTimeout(r, 2900));
 const got = call('/api/info').then(d => { info = d; words(); for (const k of ['music', 'bee']) if (d['sound_' + k]) fetch(`/api/sound/${k}?${d['sound_' + k]}`).then(r => r.ok ? r.blob() : Promise.reject()).then(async b => sound.file(k, k === 'bee' ? await b.arrayBuffer() : new Blob([b], { type: 'audio/mpeg' }))).catch(() => { }); }).catch(() => { });
-if (ans.sent) { step = 4; if (!ans.due) ans.saved ??= ans.guess; scene?.go(4); if (ans.due) deliver(); else pull(); }
+if (PREVIEW) { step = 4; document.body.classList.add('preview'); scene?.go(4); show(); pull(); }
+else if (ans.sent) { step = 4; if (!ans.due) ans.saved ??= ans.guess; scene?.go(4); if (ans.due) deliver(); else pull(); }
 document.documentElement.style.overflow = 'hidden';
 Promise.all([shown, Promise.race([got, new Promise(r => setTimeout(r, 5000))]), document.fonts.ready]).then(() => {
-  document.documentElement.style.overflow = ''; scrollTo(0, 0); place(); $('#load').classList.add('open');
+  document.documentElement.style.overflow = ''; scrollTo(0, PREVIEW ? spot() : 0); place(); $('#load').classList.add('open');
   setTimeout(() => $('#load').remove(), 1400);
 });
 window.__scene = scene;

@@ -25,6 +25,12 @@ async function poster(info) { // the 3D picture is ready made (art/); the words 
   line(info.qr_line || QR_LINE, 2672, 116, 800, '#fff3cf', 1560);
   return c;
 }
+function preview() { // the guests' own voting page, full screen, live: the same music and honey theme as the site
+  const close = () => { box.remove(); removeEventListener('keydown', esc); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => { }); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  const box = el('div', { id: 'pv', role: 'dialog', 'aria-label': 'വോട്ടിംഗ് പ്രിവ്യൂ' }, el('iframe', { src: '/#board', title: 'വോട്ടിംഗ് പ്രിവ്യൂ' }), el('button', { type: 'button', className: 'pvx', textContent: 'അടയ്ക്കാം', onclick: close }));
+  document.body.append(box); addEventListener('keydown', esc); box.requestFullscreen?.().catch(() => { });
+}
 function remover(text, path) { // the second tap within four seconds deletes
   const b = el('button', { className: 'plain del', type: 'button', textContent: text }); let sure = false;
   b.onclick = async () => { if (!sure) { sure = true; b.textContent = 'ഉറപ്പാണോ? മായ്ക്കാം'; setTimeout(() => { sure = false; b.textContent = text; }, 4000); return; } try { await api(path, 'DELETE'); draw(); } catch { b.textContent = 'ആയില്ല'; } };
@@ -84,7 +90,9 @@ async function draw() {
   };
   let sheet = await poster(d.info);
   const dl = el('button', { className: 'go', type: 'button', textContent: 'QR ഡൗൺലോഡ്' }); dl.onclick = () => sheet.toBlob(b => save('honeybee-qr.png', b));
+  const live = el('button', { className: 'go', type: 'button', textContent: 'ഫുൾ സ്ക്രീനിൽ കാണാം' }); live.onclick = preview;
   m.replaceChildren(el('h1', { textContent: `${d.list.length} അതിഥികൾ ഊഹിച്ചു` }), jars, wall,
+    el('section', {}, el('h2', { textContent: 'വോട്ടിംഗ് ലൈവ് പ്രിവ്യൂ' }), el('p', { textContent: 'ഗസ്റ്റുകൾ കാണുന്ന അതേ പേജ്, അതേ സൗണ്ടോടെ. വോട്ടുകളും പേരുകളും 5 സെക്കൻഡിൽ പുതുക്കും. ശബ്ദം കേൾക്കാൻ സ്ക്രീനിൽ ഒന്ന് തൊടൂ.' }), live),
     el('section', {}, el('h2', { textContent: 'പേരുകളും വിവരങ്ങളും' }), form), el('section', { className: 'mid' }, el('h2', { textContent: 'QR പോസ്റ്റർ' }), sheet, dl),
     el('section', {}, el('h2', { textContent: 'സൗണ്ട്' }), sounds('music', 'ബാക്ക്ഗ്രൗണ്ട് മ്യൂസിക്'), sounds('bee', 'തേനീച്ചയുടെ ശബ്ദം'), el('p', { textContent: 'MP3 അല്ലെങ്കിൽ M4A. നീളമുള്ള മ്യൂസിക്കിൽ നിന്ന് 2:30 മിനിറ്റ് മാത്രം മുറിച്ചെടുക്കും. ഉപയോഗിക്കാൻ അനുവാദമുള്ള ഓഡിയോ മാത്രം ഇടുക.' })),
     el('section', {}, el('h2', { textContent: 'ഉത്തരങ്ങൾ' }), ...(list.length ? [csv, ...list, remover('എല്ലാ ഉത്തരങ്ങളും മായ്ക്കുക', '/all')] : [el('p', { textContent: 'ഇതുവരെ ആരും ഉത്തരം അയച്ചിട്ടില്ല. QR പോസ്റ്റർ വാതിൽക്കൽ വെക്കൂ.' })])));
