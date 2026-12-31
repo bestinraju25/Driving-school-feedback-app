@@ -103,15 +103,23 @@ body.screen #game{position:fixed;inset:0;min-height:0;padding:0;display:flex;ali
 body.screen #stage{width:min(1080px,86vw);max-width:none}
 body.screen #card{min-height:0;background:var(--milk);padding:clamp(22px,4vh,44px) clamp(22px,3vw,44px);border-radius:32px;clip-path:none;box-shadow:0 8px 0 var(--bark)}
 body.screen #step{align-items:center;text-align:center;gap:clamp(12px,2.4vh,26px)}
-body.screen #step h2{font-size:clamp(30px,5vh,56px)}
+body.screen #step h2{font-size:clamp(26px,4vh,44px)}
 body.screen .score{width:100%;gap:clamp(12px,2vh,22px);padding:clamp(14px,2.4vh,26px)}
 body.screen .side{font-size:clamp(20px,3.2vh,32px);padding:clamp(10px,1.8vh,20px)}
-body.screen .side svg{width:clamp(70px,13vh,130px)}
-body.screen .side b{font-size:clamp(70px,14vh,150px)}
-body.screen .rope{height:clamp(22px,3.6vh,44px)}
+body.screen .side svg{width:clamp(56px,8.6vh,96px)}
+body.screen .side b{font-size:clamp(56px,9.6vh,110px)}
+body.screen .rope{height:clamp(16px,2.4vh,28px)}
 body.screen .score p{font-size:clamp(22px,3.4vh,34px)}
 body.screen .names2{width:100%;gap:clamp(14px,2.4vh,28px)}
 body.screen .names2 h3{font-size:clamp(22px,3.4vh,32px)}
 body.screen .names2 li{font-size:clamp(19px,2.9vh,28px);padding:clamp(7px,1.2vh,12px) 16px}
 body.screen .names2 ol{gap:clamp(6px,1vh,10px)}
+body.screen #card{height:min(94vh,1000px);min-height:0;padding-top:clamp(18px,3vh,40px);padding-bottom:clamp(14px,2.4vh,30px)}
+body.screen #step{flex:1;min-height:0}
+body.screen .names2{flex:1;min-height:0;align-items:stretch}
+body.screen .names2 section{display:flex;flex-direction:column;min-height:0}
+body.screen .names2 ol{flex:1;min-height:0;overflow:hidden;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px}
+body.screen .names2 li{flex:0 0 calc(25% - 8px);padding:clamp(4px,.7vh,8px) 10px;font-size:clamp(15px,2.2vh,22px)}
+.fly{position:fixed;left:0;top:0;z-index:20;pointer-events:none;filter:drop-shadow(0 8px 0 #3b1c06)}.fly svg{display:block;width:100%;height:auto}
+#tap{position:fixed;left:18px;top:18px;z-index:30;white-space:nowrap}
 @media(max-height:700px) and (max-width:899px){.talk #cells{display:none}.talk #card{padding:40px 22px 14px}.talk textarea{min-height:58px;height:58px}#bubble{top:calc(var(--top,0px) + 64px);padding:9px 16px 11px}#bubble h2{font-size:20px}}

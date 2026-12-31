@@ -140,11 +140,27 @@ const fresh = r => {
   const left = shownAt + 3000 - Date.now(); if (step === 4 && left > 0) return setTimeout(() => fresh(r), left); // let the first count finish
   const same = JSON.stringify(r) === JSON.stringify(tally); if (ans.due) return;
   const gain = PREVIEW && tally ? ['boy', 'girl'].filter(g => r[g] > tally[g]) : [];
-  tally = r; if (step === 4 && !same) show(); gain.forEach(previewVote); };
-function previewVote(g) { // a new vote on the screen: that side's bee flies to the board and back, with a sound
-  const s = document.querySelector('.side.' + g[0]); if (!s) return; const q = s.getBoundingClientRect();
-  scene?.vote(g, (g === 'boy' ? q.left - 16 : q.right + 16) / innerWidth * 2 - 1, 1 - (q.top + q.height / 2) / innerHeight * 2);
-  sound.pick(g === 'girl'); sound.buzz(2.4, .22, g === 'girl' ? 1.7 : 1.4);
+  const apply = () => { tally = r; if (step === 4 && !same) show(); }; // the numbers change once the bee has been to its card
+  if (!gain.length) return apply();
+  Promise.all(gain.map(previewVote)).then(apply); };
+// a new vote on the screen: the bee of that side comes in front of the board, circles its card, and only then the number goes up
+function previewVote(g) {
+  return new Promise(done => {
+    const s = document.querySelector('.side.' + g[0]); if (!s || calm) return done();
+    const q = s.getBoundingClientRect(), W = innerWidth, H = innerHeight, size = Math.min(W, H) * .15;
+    const cx = q.left + q.width / 2, cy = q.top + q.height / 2, rx = q.width * .4, ry = q.height * .34;
+    const fly = document.createElement('div'); fly.className = 'fly'; fly.style.width = fly.style.height = size + 'px';
+    fly.innerHTML = s.querySelector('svg').outerHTML; document.body.append(fly);
+    const at = (x, y, sc) => ({ transform: `translate(${x - size / 2}px, ${y - size / 2}px) scale(${sc})` }), frames = [], offsets = [];
+    frames.push(at(W / 2, H + size, .4)); offsets.push(0);
+    frames.push(at(W / 2, H * .4, 1.6)); offsets.push(.2);
+    const N = 18;
+    for (let i = 0; i <= N; i++) { const a = -Math.PI / 2 + i / N * 2.5 * Math.PI; frames.push(at(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, 1.05)); offsets.push(.24 + i / N * .5); }
+    frames.push(at(cx, H + size, .4)); offsets.push(1);
+    sound.pick(g === 'girl'); sound.buzz(3, .22, g === 'girl' ? 1.7 : 1.4);
+    const anim = fly.animate(frames.map((f, i) => ({ ...f, offset: offsets[i] })), { duration: 3200, easing: 'ease-in-out', fill: 'forwards' });
+    setTimeout(done, 1700); anim.onfinish = () => fly.remove();
+  });
 }
 let seen = { boy: 0, girl: 0 };
 function board() {
@@ -194,6 +210,11 @@ document.addEventListener('click', e => { if (e.target.closest('.go,.plain,#lang
 const mute = v => { store.set('mute', v); sound.mute(v); $('#snd').ariaPressed = String(!v); };
 $('#snd').ariaPressed = String(store.get('mute') !== true); $('#snd').onclick = () => mute($('#snd').ariaPressed === 'true');
 setInterval(() => sound.fly(Math.abs(scrollY - lastY)), 150);
+if (PREVIEW) { // the screen needs one click before the browser lets the sound start
+  const tap = document.createElement('button'); tap.id = 'tap'; tap.className = 'go'; tap.textContent = 'ശബ്ദം തുടങ്ങാൻ ഇവിടെ തൊടൂ';
+  tap.onclick = () => { sound.mute(false); tap.remove(); }; document.body.append(tap);
+  const look = setInterval(() => { if (sound.state === 'running') { tap.remove(); clearInterval(look); } }, 800);
+}
 $('#lang').onclick = () => { lang = lang === 'ml' ? 'en' : 'ml'; store.set('lang', lang); words(); };
 
 /* the flight follows the scroll; words come toward the guest and pass by */
