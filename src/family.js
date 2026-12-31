@@ -28,7 +28,7 @@ async function poster(info) { // the 3D picture is ready made (art/); the words 
 function preview() { // the guests' own voting page, full screen, live: the same music and honey theme as the site
   const close = () => { box.remove(); removeEventListener('keydown', esc); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => { }); };
   const esc = e => { if (e.key === 'Escape') close(); };
-  const box = el('div', { id: 'pv', role: 'dialog', 'aria-label': 'വോട്ടിംഗ് പ്രിവ്യൂ' }, el('iframe', { src: '/#board', title: 'വോട്ടിംഗ് പ്രിവ്യൂ' }), el('button', { type: 'button', className: 'pvx', textContent: 'അടയ്ക്കാം', onclick: close }));
+  const box = el('div', { id: 'pv', role: 'dialog', 'aria-label': 'വോട്ടിംഗ് പ്രിവ്യൂ' }, el('iframe', { src: '/#board', title: 'വോട്ടിംഗ് പ്രിവ്യൂ', allow: 'autoplay; fullscreen' }), el('button', { type: 'button', className: 'pvx', textContent: 'അടയ്ക്കാം', onclick: close }));
   document.body.append(box); addEventListener('keydown', esc); box.requestFullscreen?.().catch(() => { });
 }
 function remover(text, path) { // the second tap within four seconds deletes

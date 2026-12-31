@@ -121,5 +121,5 @@ body.screen .names2 section{display:flex;flex-direction:column;min-height:0}
 body.screen .names2 ol{flex:1;min-height:0;overflow:hidden;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px}
 body.screen .names2 li{flex:0 0 calc(25% - 8px);padding:clamp(4px,.7vh,8px) 10px;font-size:clamp(15px,2.2vh,22px)}
 .fly{position:fixed;left:0;top:0;z-index:20;pointer-events:none;filter:drop-shadow(0 8px 0 #3b1c06)}.fly svg{display:block;width:100%;height:auto}
-#tap{position:fixed;left:18px;top:18px;z-index:30;white-space:nowrap}
+
 @media(max-height:700px) and (max-width:899px){.talk #cells{display:none}.talk #card{padding:40px 22px 14px}.talk textarea{min-height:58px;height:58px}#bubble{top:calc(var(--top,0px) + 64px);padding:9px 16px 11px}#bubble h2{font-size:20px}}

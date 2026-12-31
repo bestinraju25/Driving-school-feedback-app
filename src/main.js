@@ -210,11 +210,6 @@ document.addEventListener('click', e => { if (e.target.closest('.go,.plain,#lang
 const mute = v => { store.set('mute', v); sound.mute(v); $('#snd').ariaPressed = String(!v); };
 $('#snd').ariaPressed = String(store.get('mute') !== true); $('#snd').onclick = () => mute($('#snd').ariaPressed === 'true');
 setInterval(() => sound.fly(Math.abs(scrollY - lastY)), 150);
-if (PREVIEW) { // the screen needs one click before the browser lets the sound start
-  const tap = document.createElement('button'); tap.id = 'tap'; tap.className = 'go'; tap.textContent = 'ശബ്ദം തുടങ്ങാൻ ഇവിടെ തൊടൂ';
-  tap.onclick = () => { sound.mute(false); tap.remove(); }; document.body.append(tap);
-  const look = setInterval(() => { if (sound.state === 'running') { tap.remove(); clearInterval(look); } }, 800);
-}
 $('#lang').onclick = () => { lang = lang === 'ml' ? 'en' : 'ml'; store.set('lang', lang); words(); };
 
 /* the flight follows the scroll; words come toward the guest and pass by */
