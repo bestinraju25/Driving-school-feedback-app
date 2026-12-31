@@ -76,7 +76,7 @@ function say(text) { // the bee speaks letter by letter; screen readers get the 
 function hush() { clearInterval(typing); $('#bubble').hidden = true; }
 function room() { // tell the scene where the free space between the bubble and the card is
   const g = $('#game'), s = spot(); g.style.setProperty('--top', s - g.offsetTop + 'px');
-  if (step < 1 || step > 3) return scene?.seat(0, .3, .3);
+  if (step < 1 || step > 3) return scene?.seat(0, PREVIEW ? .72 : .3, PREVIEW ? .2 : .3);
   const b = $('#bubble'), wide = innerWidth >= 900 && innerWidth > innerHeight, top = b.offsetTop - (s - g.offsetTop) + b.offsetHeight + 26, bottom = wide ? innerHeight - 30 : $('#card').offsetTop + g.offsetTop - s + 14, h = Math.max(90, bottom - top), mid = top + h / 2;
   $('#perch').style.top = s - g.offsetTop + mid - 60 + 'px';
   scene?.seat((b.offsetLeft + b.offsetWidth / 2) / innerWidth * 2 - 1, 1 - mid / innerHeight * 2, Math.min(h, innerWidth * .62) / innerHeight);
@@ -138,7 +138,14 @@ async function deliver() { // one answer at a time, up to four tries
 let shownAt = 0;
 const fresh = r => {
   const left = shownAt + 3000 - Date.now(); if (step === 4 && left > 0) return setTimeout(() => fresh(r), left); // let the first count finish
-  const same = JSON.stringify(r) === JSON.stringify(tally); if (ans.due) return; tally = r; if (step === 4 && !same) show(); };
+  const same = JSON.stringify(r) === JSON.stringify(tally); if (ans.due) return;
+  const gain = PREVIEW && tally ? ['boy', 'girl'].filter(g => r[g] > tally[g]) : [];
+  tally = r; if (step === 4 && !same) show(); gain.forEach(previewVote); };
+function previewVote(g) { // a new vote on the screen: that side's bee flies to the board and back, with a sound
+  const s = document.querySelector('.side.' + g[0]); if (!s) return; const q = s.getBoundingClientRect();
+  scene?.vote(g, (g === 'boy' ? q.left - 16 : q.right + 16) / innerWidth * 2 - 1, 1 - (q.top + q.height / 2) / innerHeight * 2);
+  sound.pick(g === 'girl'); sound.buzz(2.4, .22, g === 'girl' ? 1.7 : 1.4);
+}
 let seen = { boy: 0, girl: 0 };
 function board() {
   const r = tally || { boy: 0, girl: 0, boyNames: [], girlNames: [] }, gap = r.boy - r.girl, lead = gap > 0 ? 'boy' : gap < 0 ? 'girl' : '', k = (tag, p, ...c) => el(tag, p, ...c), CELLS = 12, still = calm || (seen.boy === r.boy && seen.girl === r.girl);
@@ -196,6 +203,7 @@ const PATH = [[0, 0], [.17, .2], [.42, .29], [.58, .53], [.84, .72], [1, 1]], CL
 const along = (pts, v) => { const i = Math.max(1, pts.findIndex(k => v <= k[0])), [a, b] = [pts[i - 1], pts[i]]; return a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (v - a[0]) / (b[0] - a[0]))); };
 let lastY = 0;
 function place() {
+  if (PREVIEW) return scene?.jump(1); // the screen view stays where the board is
   sound.fly(Math.abs(scrollY - lastY) / 14); lastY = scrollY;
   const p = Math.min(1, Math.max(0, scrollY / $('#game').offsetTop)); scene?.set(along(PATH, p));
   for (const [e, a, b, c, d] of beats) {
@@ -215,7 +223,7 @@ history.scrollRestoration = 'manual';
 words();
 const shown = new Promise(r => setTimeout(r, 2900));
 const got = call('/api/info').then(d => { info = d; words(); for (const k of ['music', 'bee']) if (d['sound_' + k]) fetch(`/api/sound/${k}?${d['sound_' + k]}`).then(r => r.ok ? r.blob() : Promise.reject()).then(async b => sound.file(k, k === 'bee' ? await b.arrayBuffer() : new Blob([b], { type: 'audio/mpeg' }))).catch(() => { }); }).catch(() => { });
-if (PREVIEW) { step = 4; document.body.classList.add('preview'); scene?.go(4); show(); pull(); }
+if (PREVIEW) { step = 4; document.body.classList.add('screen'); scene?.screen(true); scene?.go(4); show(); pull(); }
 else if (ans.sent) { step = 4; if (!ans.due) ans.saved ??= ans.guess; scene?.go(4); if (ans.due) deliver(); else pull(); }
 document.documentElement.style.overflow = 'hidden';
 Promise.all([shown, Promise.race([got, new Promise(r => setTimeout(r, 5000))]), document.fonts.ready]).then(() => {

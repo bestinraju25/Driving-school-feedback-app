@@ -192,6 +192,11 @@ export function startScene(canvas) {
   const dot = document.createElement('canvas'); dot.width = dot.height = 32; { const x = dot.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#ffe89a'); g.addColorStop(1, 'rgba(255,200,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }
   const pollen = new T.Points(pg, new T.PointsMaterial({ size: .16, map: new T.CanvasTexture(dot), transparent: true, depthWrite: false, fog: false })); pollen.frustumCulled = false; scene.add(pollen);
 
+  // the family's screen: bees fly round the corners, and the bee of a new vote flies to the board and back
+  const corners = [[-.84, .8], [.84, .8], [-.84, -.74], [.84, -.74]].map(([x, y], i) => { const b = makeBee({ jasmine: i % 2 === 0 }); b.scale.setScalar(.42); b.userData.c = [x, y]; b.visible = false; scene.add(b); return b; });
+  const voters = { boy: makeBee({ wear: 'boy' }), girl: makeBee({ wear: 'girl' }) };
+  for (const b of Object.values(voters)) { b.scale.setScalar(.5); b.visible = false; scene.add(b); }
+  let screenOn = false, vote = null;
   let target = 0, p = 0, px = 0, py = 0, mx = 0, my = 0, burst = 0, last = 0, spin = 0;
   const wrap = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
   function size() { const w = innerWidth, h = canvas.clientHeight || innerHeight; r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 66 : 52; cam.updateProjectionMatrix(); }
@@ -250,6 +255,19 @@ export function startScene(canvas) {
       b.position.set(Math.cos(a) * rad, (inside ? HIVE_Y : 2.3) + Math.sin(a * 1.3) * 1.5 + (1 - arrive) * .3, z - 9 - (i % 3) * 2.2);
       b.rotation.y = -a + (Math.sin(a) > 0 ? Math.PI : 0); b.rotation.z = .1; b.userData.flap(t + i);
     });
+    corners.forEach((b, i) => {
+      b.visible = screenOn; if (!screenOn) return;
+      const [cx, cy] = b.userData.c, a = t * (.4 + i * .08) + i * 2.1;
+      at(cx + Math.cos(a) * .1, cy + Math.sin(a * 1.7) * .07, 5.8 + Math.sin(a + i) * 1.1, b.position);
+      b.quaternion.copy(cam.quaternion); b.rotateY(Math.sin(a) > 0 ? .9 : -.6); b.rotateX(.08); b.userData.flap(t + i);
+    });
+    for (const g of ['boy', 'girl']) voters[g].visible = !!vote && vote.g === g;
+    if (vote) {
+      vote.u = Math.min(1, vote.u + dt / 2.6); const v = vote.u, k = Math.sin(Math.PI * v), b = voters[vote.g];
+      at(vote.sx + (vote.tx - vote.sx) * k, vote.sy + (vote.ty - vote.sy) * k + Math.sin(t * 40) * .012 * k, 6.2 - 2.2 * k, b.position);
+      b.quaternion.copy(cam.quaternion); b.rotateY((vote.g === 'boy' ? 1 : -1) * (.5 - k * .9)); b.rotateZ(Math.sin(v * Math.PI * 4) * .12); b.userData.flap(t);
+      if (vote.u >= 1) vote = null;
+    }
     baby.position.y = -.05 + Math.sin(t * 1.6) * .03; baby.scale.setScalar(.62 + Math.sin(t * 1.6) * .008);
     blanket.scale.y = .5 + Math.sin(t * 1.6) * .03;
     const a = pg.attributes.position;
@@ -264,5 +282,5 @@ export function startScene(canvas) {
   let on = true; const loop = ms => { if (on) draw(ms); };
   r.setAnimationLoop(loop);
   document.addEventListener('visibilitychange', () => { on = !document.hidden; });
-  return { set: v => { target = v; }, skip: () => { fl = 1; }, jump: v => { target = p = v; }, go: n => { if (n === act) return; from = act; act = n; fl = calm ? 1 : 0; spin = 0; burst = .55; }, seat: (x, y, size) => Object.assign(seat, { x, y, size }), say: sec => { talk = calm ? 0 : sec; }, hop: i => { hop[i] = 1; burst = .5; }, cheer: () => { burst = 1; spin = calm ? 0 : 1; }, stop: () => r.setAnimationLoop(null), draw };
+  return { set: v => { target = v; }, skip: () => { fl = 1; }, jump: v => { target = p = v; }, go: n => { if (n === act) return; from = act; act = n; fl = calm ? 1 : 0; spin = 0; burst = .55; }, seat: (x, y, size) => Object.assign(seat, { x, y, size }), say: sec => { talk = calm ? 0 : sec; }, hop: i => { hop[i] = 1; burst = .5; }, cheer: () => { burst = 1; spin = calm ? 0 : 1; }, screen: on => { screenOn = on; }, vote: (g, tx, ty) => { vote = { g, sx: g === 'boy' ? -.92 : .92, sy: -.8, tx, ty, u: 0 }; burst = Math.max(burst, .5); }, stop: () => r.setAnimationLoop(null), draw };
 }
