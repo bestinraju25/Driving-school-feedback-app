@@ -92,7 +92,7 @@ async function draw() {
   const dl = el('button', { className: 'go', type: 'button', textContent: 'QR ഡൗൺലോഡ്' }); dl.onclick = () => sheet.toBlob(b => save('honeybee-qr.png', b));
   const live = el('button', { className: 'go', type: 'button', textContent: 'ഫുൾ സ്ക്രീനിൽ കാണാം' }); live.onclick = preview;
   m.replaceChildren(el('h1', { textContent: `${d.list.length} അതിഥികൾ ഊഹിച്ചു` }), jars, wall,
-    el('section', {}, el('h2', { textContent: 'വോട്ടിംഗ് ലൈവ് പ്രിവ്യൂ' }), el('p', { textContent: 'ഗസ്റ്റുകൾ കാണുന്ന അതേ പേജ്, അതേ സൗണ്ടോടെ. വോട്ടുകളും പേരുകളും 5 സെക്കൻഡിൽ പുതുക്കും. ശബ്ദം കേൾക്കാൻ സ്ക്രീനിൽ ഒന്ന് തൊടൂ.' }), live),
+    el('section', {}, el('h2', { textContent: 'വോട്ടിംഗ് ലൈവ് പ്രിവ്യൂ' }), el('p', { textContent: 'ഗസ്റ്റുകൾ കാണുന്ന അതേ പേജ്, അതേ സൗണ്ടോടെ. വോട്ടുകളും പേരുകളും 5 സെക്കൻഡിൽ പുതുക്കും. ശബ്ദം കേൾക്കാൻ സ്ക്രീനിൽ ഒന്ന് തൊടൂ. ടിവിയിൽ കാണിക്കാൻ https://honeybee-invite.pages.dev/#board എന്ന ലിങ്ക് തുറന്നാൽ മതി, താക്കോൽ വേണ്ട.' }), live),
     el('section', {}, el('h2', { textContent: 'പേരുകളും വിവരങ്ങളും' }), form), el('section', { className: 'mid' }, el('h2', { textContent: 'QR പോസ്റ്റർ' }), sheet, dl),
     el('section', {}, el('h2', { textContent: 'സൗണ്ട്' }), sounds('music', 'ബാക്ക്ഗ്രൗണ്ട് മ്യൂസിക്'), sounds('bee', 'തേനീച്ചയുടെ ശബ്ദം'), el('p', { textContent: 'MP3 അല്ലെങ്കിൽ M4A. നീളമുള്ള മ്യൂസിക്കിൽ നിന്ന് 2:30 മിനിറ്റ് മാത്രം മുറിച്ചെടുക്കും. ഉപയോഗിക്കാൻ അനുവാദമുള്ള ഓഡിയോ മാത്രം ഇടുക.' })),
     el('section', {}, el('h2', { textContent: 'ഉത്തരങ്ങൾ' }), ...(list.length ? [csv, ...list, remover('എല്ലാ ഉത്തരങ്ങളും മായ്ക്കുക', '/all')] : [el('p', { textContent: 'ഇതുവരെ ആരും ഉത്തരം അയച്ചിട്ടില്ല. QR പോസ്റ്റർ വാതിൽക്കൽ വെക്കൂ.' })])));
