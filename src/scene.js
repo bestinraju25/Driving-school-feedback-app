@@ -92,7 +92,10 @@ export function hexRing(R, depth) {
 
 export function startScene(canvas) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // TVs and other weak screens get a lighter renderer, so the scene still draws
+  const weak = /SmartTV|Tizen|Web0S|webOS|BRAVIA|AFT|Android TV|CrKey|Roku|HbbTV/i.test(navigator.userAgent) || (navigator.hardwareConcurrency || 8) <= 2;
+  const r = new T.WebGLRenderer({ canvas, antialias: !weak, powerPreference: weak ? 'low-power' : 'high-performance' });
+  if (weak) r.setPixelRatio(1);
   r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .1, 140);
   const SKY = new T.Color('#8edbe6'), AMBER = new T.Color('#9a4a02');
@@ -199,7 +202,7 @@ export function startScene(canvas) {
   let screenOn = false, vote = null;
   let target = 0, p = 0, px = 0, py = 0, mx = 0, my = 0, burst = 0, last = 0, spin = 0;
   const wrap = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-  function size() { const w = innerWidth, h = canvas.clientHeight || innerHeight; r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 66 : 52; cam.updateProjectionMatrix(); }
+  function size() { const w = innerWidth, h = canvas.clientHeight || innerHeight; r.setPixelRatio(weak ? 1 : Math.min(devicePixelRatio || 1, 1.75)); r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 66 : 52; cam.updateProjectionMatrix(); }
   addEventListener('resize', size); size();
   addEventListener('pointermove', e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; }, { passive: true });
   if (!calm) addEventListener('deviceorientation', e => { if (e.gamma == null) return; mx = clamp(e.gamma / 28, -1, 1); my = clamp((e.beta - 45) / 32, -1, 1); });

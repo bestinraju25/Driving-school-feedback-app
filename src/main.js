@@ -228,12 +228,31 @@ function place() {
   }
 }
 addEventListener('scroll', place, { passive: true }); addEventListener('resize', () => { place(); room(); });
-$('#fly').onclick = () => { // one tap plays the whole flight; touching the screen stops it
-  const end = spot(), from = scrollY, ms = calm ? 0 : 20200; let t0, stop = false;
-  if (!ms) return scrollTo(0, end);
-  const halt = () => stop = true; for (const n of ['touchstart', 'wheel', 'keydown']) addEventListener(n, halt, { once: true, passive: true });
-  requestAnimationFrame(function f(n) { t0 ??= n; const k = Math.min(1, (n - t0) / ms); if (stop) return; scrollTo(0, Math.max(from, end * along(CLOCK, k * 20.2))); if (k < 1) requestAnimationFrame(f); });
+// the one-tap flight: a touch, wheel or key press pauses it for three seconds, then it carries on from where it stopped
+const inv = y => { const i = Math.max(1, CLOCK.findIndex(k => y <= k[1])), [a, b] = [CLOCK[i - 1], CLOCK[i]]; return a[0] + (b[0] - a[0]) * Math.min(1, Math.max(0, (y - a[1]) / (b[1] - a[1]))); }; // progress -> seconds into the flight
+$('#fly').onclick = () => {
+  const end = spot(); if (calm || !end) return scrollTo(0, end);
+  const HALT = ['touchstart', 'wheel', 'keydown'];
+  let raf = 0, pause = 0, run = false;
+  const stop = () => { // the flight is over: forget the pauses
+    run = false; cancelAnimationFrame(raf); clearTimeout(pause); for (const n of HALT) removeEventListener(n, halt);
+  };
+  const go = () => { // carry on from the current scroll position, along the rest of the flight
+    cancelAnimationFrame(raf); run = true;
+    const from = inv(Math.min(1, scrollY / end)), t0 = performance.now();
+    const f = n => {
+      if (!run) return;
+      const t = from + (n - t0) / 1000;
+      if (t >= 20.2) { scrollTo(0, end); return stop(); }
+      scrollTo(0, Math.max(scrollY, end * along(CLOCK, t))); raf = requestAnimationFrame(f);
+    };
+    raf = requestAnimationFrame(f);
+  };
+  const halt = () => { run = false; cancelAnimationFrame(raf); clearTimeout(pause); pause = setTimeout(go, 3000); };
+  for (const n of HALT) addEventListener(n, halt, { passive: true });
+  go();
 };
+
 
 history.scrollRestoration = 'manual';
 words();
