@@ -129,3 +129,6 @@ fieldset{border:0;margin:0;padding:0;min-width:0}legend{font-weight:600;padding:
 small.bad{color:#ffb9ad;font-weight:600;opacity:1}.owner-link{justify-self:center;margin:-6px 0}
 #who-form{gap:12px}.sheet [data-del]{justify-self:center;color:var(--red)}
 .nudge{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}.nudge b,.nudge small{display:block}
+.order{display:grid;gap:8px;grid-template-columns:1fr;position:relative}
+.arrows{display:flex;gap:10px;justify-content:flex-end}
+.arrows .btn:disabled{opacity:.3}

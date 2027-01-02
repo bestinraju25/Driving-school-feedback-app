@@ -436,6 +436,13 @@ async function api(req, env, ctx) {
   if (at === 'GET /owner/period') return json(await periodStats(db, s, url.searchParams));
   if (at === 'GET /owner/data') return json({ ...await dashboard(db, s), tags: tagsOf(s), skills: skillsOf(s), look: await look(db, s) });
   if (at === 'GET /owner/export.csv') return exportCsv(db, s);
+  // The order of the list, top to bottom. Students see the same order.
+  if (at === 'POST /owner/order') {
+    const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
+    if (!ids.length || ids.length > 200) throw new Fail(400, 'Send the list of people in their new order.');
+    await db.batch(ids.map((id, i) => db.prepare(`UPDATE instructors SET sort = ? WHERE id = ? AND school = ?`).bind(i, id, slug)));
+    return json({ ok: true });
+  }
   if (at === 'POST /owner/people') { await savePerson(db, s, null, body); return json({ ok: true }, 201); }
   const one = /^(PUT|DELETE) \/owner\/(people|feedback)\/([\w-]+)$/.exec(at);
   if (one?.[1] === 'PUT' && one[2] === 'people') { await savePerson(db, s, one[3], body); return json({ ok: true }); }

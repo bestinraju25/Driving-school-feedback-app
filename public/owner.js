@@ -29,8 +29,9 @@ const views = {
       + group('Account', [`<a href="${apiUrl('/owner/export.csv')}"><span>Download for Excel<small>All feedback in one file</small></span>${icon('forward')}</a>`, page('alerts'), page('pass'), `<button id="out"><span>Sign out</span>${icon('forward')}</button>`]);
   },
   team() {
-const gone = data.people.filter(p => p.removed);
-    return `<button class="btn go" data-edit="">${icon('plus')}Add a person</button><div class="cards">${data.people.filter(p => !p.removed).map(p => card(p, `${kindPills(p)}${p.active ? '' : '<i class="no">Hidden</i>'}`, `data-edit="${esc(p.id)}"`, '<em>Edit</em>')).join('')}
+const gone = data.people.filter(p => p.removed), shown = data.people.filter(p => !p.removed);
+    return `<button class="btn go" data-edit="">${icon('plus')}Add a person</button><p class="soft pad">Students see people in this order. Use the arrows to move someone up or down.</p><div class="cards">${shown.map((p, i) => `<div class="order">${card(p, `${kindPills(p)}${p.active ? '' : '<i class="no">Hidden</i>'}`, `data-edit="${esc(p.id)}"`, '<em>Edit</em>')}
+        <div class="arrows"><button class="btn round glass" data-up="${esc(p.id)}" aria-label="Move ${esc(p.name)} up" ${i === 0 ? 'disabled' : ''}><span style="display:grid;transform:rotate(-90deg)">${icon('forward')}</span></button><button class="btn round glass" data-down="${esc(p.id)}" aria-label="Move ${esc(p.name)} down" ${i === shown.length - 1 ? 'disabled' : ''}><span style="display:grid;transform:rotate(90deg)">${icon('forward')}</span></button></div></div>`).join('')}
       ${card({ office: true, name: 'Office', role: 'The school or office itself', photo: data.look.office }, '', 'id="office"', `<em>${data.look.office ? 'Change photo' : 'Add a photo'}</em>`)}</div>
       ${gone.length ? `<details class="box glass"><summary><h3>Removed (${gone.length})</h3>${icon('forward')}</summary><div class="list">${gone.map(p => `<div class="row"><b class="grow">${esc(p.name)}</b><button class="btn sm" data-back="${esc(p.id)}">Bring back</button></div>`).join('')}</div></details>` : ''}`;
   },
@@ -219,6 +220,15 @@ function show() {
     },
     team() {
       $('office').onclick = officePhoto;
+      const move = async (id, by) => {
+        const ids = data.people.filter(p => !p.removed).map(p => p.id), i = ids.indexOf(id), j = i + by;
+        if (j < 0 || j >= ids.length) return;
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+        await api('/owner/order', 'POST', { ids });
+        await load();
+      };
+      document.querySelectorAll('[data-up]').forEach(b => b.onclick = act(() => move(b.dataset.up, -1)));
+      document.querySelectorAll('[data-down]').forEach(b => b.onclick = act(() => move(b.dataset.down, 1)));
       document.querySelectorAll('[data-back]').forEach(b => b.onclick = act(async () => { const p = data.people.find(x => x.id === b.dataset.back); await api('/owner/people/' + p.id, 'PUT', { name: p.name, category: p.category, role: p.role, active: true }); await after(`${p.name} is back`); }));
     },
     name() { onSubmit($('name'), async f => put({ school: f.get('school'), ...(f.has('nologo') ? { logo: '' } : f.get('logo').size ? { logo: await shrinkLogo(f.get('logo')) } : {}) })); },
