@@ -50,7 +50,7 @@ async function look(db, s) {
 const SKILLS = ['Patient', 'Explains clearly', 'Builds confidence', 'On time', 'Friendly', 'Safe driving'];
 const skillsOf = s => parse(s.skills, SKILLS);
 
-class Fail extends Error { constructor(status, message) { super(message); this.status = status; } }
+class Fail extends Error { constructor(status, message, code) { super(message); this.status = status; this.code = code; } }
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -176,12 +176,19 @@ async function submit(db, body, s, ctx) {
   if (reviews.some(r => !names.has(r.id))) throw new Fail(409, 'The instructor list has changed. Please reload the page.');
 
   const id = random(8);
+  // A student who sends again with "replace" takes the earlier feedback from this number away first.
+  const replace = body.replace === true && !!phone;
   // One batch is one transaction: feedback is saved whole or not at all.
   await db.batch([
+    ...(replace ? [
+      db.prepare(`DELETE FROM reviews WHERE submission_id IN (SELECT id FROM submissions WHERE school = ? AND phone = ?)`).bind(s.slug, phone),
+      db.prepare(`DELETE FROM office WHERE submission_id IN (SELECT id FROM submissions WHERE school = ? AND phone = ?)`).bind(s.slug, phone),
+      db.prepare(`DELETE FROM submissions WHERE school = ? AND phone = ?`).bind(s.slug, phone),
+    ] : []),
     db.prepare(`INSERT INTO submissions (id, student, created_at, school, phone) VALUES (?, ?, ?, ?, ?)`).bind(id, student, Date.now(), s.slug, phone),
     ...reviews.map(r => db.prepare(`INSERT INTO reviews (submission_id, instructor_id, rating, comment, tags) VALUES (?, ?, ?, ?, ?)`).bind(id, r.id, r.rating, r.comment, JSON.stringify(r.tags))),
     ...(office ? [db.prepare(`INSERT INTO office VALUES (?, ?, ?, ?)`).bind(id, office.rating, JSON.stringify(office.tags), office.comment)] : []),
-  ]).catch(e => { throw /UNIQUE.*phone/i.test(e.message) ? new Fail(409, 'Feedback was already sent with this phone number.') : e; });
+  ]).catch(e => { throw /UNIQUE.*phone/i.test(e.message) ? new Fail(409, 'Feedback was already sent with this phone number.', 'exists') : e; });
 
   if (s.tg_token && s.tg_chat) {
     const line = (name, r) => `${name}: ${r.rating ? r.rating + '/10' : 'no rating'}${r.tags.length ? '\n' + r.tags.join(', ') : ''}${r.comment ? '\n' + r.comment : ''}`;
@@ -501,7 +508,7 @@ export default {
     try {
       return isApi ? await api(req, env, ctx) : await page(req, env);
     } catch (e) {
-      if (e instanceof Fail) return json({ error: e.message }, e.status);
+      if (e instanceof Fail) return json({ error: e.message, ...(e.code && { code: e.code }) }, e.status);
       console.error(e);
       return json({ error: 'Something went wrong. Please try again.' }, 500);
     }
