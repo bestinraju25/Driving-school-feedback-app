@@ -2,7 +2,7 @@
 // The address bar holds the current step, so the phone's Back button works.
 const TEXT = {
   en: {
-    name: 'Your name', phone: 'Phone number', phoneHint: 'One feedback per number. Only the school office sees your name and number.', noNameLink: 'Give feedback without my name', needName: 'Type your name, or choose the option below.', needPhone: 'Type a 10-digit mobile number.', replace: 'Replace my earlier feedback', existsHint: 'This number already sent feedback. Press again to replace it.', twice: 'Feedback was already sent with this phone number.', twiceAnon: 'Feedback was already sent from this phone today.', start: 'Start', owner: 'Owner sign in',
+    name: 'Your name', phone: 'Phone number', phoneHint: 'One feedback per number. Only the school office sees your name and number.', noNameLink: 'Give feedback without my name', needName: 'Type your name, or choose the option below.', needPhone: 'Type a 10-digit mobile number.', replace: 'Replace my earlier feedback', askUpdate: 'This number already sent feedback. Do you want to update it?', update: 'Yes, update it', keep: 'OK', existsHint: 'This number already sent feedback. Press again to replace it.', twice: 'Feedback was already sent with this phone number.', twiceAnon: 'Feedback was already sent from this phone today.', start: 'Start', owner: 'Owner sign in',
     who: 'Who trained you?', whoHint: 'Tap a card to rate that person.', empty: 'No instructors listed here yet.',
     words: ['', 'Very poor', 'Poor', 'Weak', 'Below average', 'Average', 'Fair', 'Good', 'Very good', 'Excellent', 'Outstanding'], turn: 'Turn the dial or tap a number', rating: 'Rating from 1 to 10',
     comments: 'Your comments', commentHint: 'What went well? What could be better?', back: 'Back', all: 'All', tap: 'Tap to rate', rated: 'Rated', close: 'Close', ok: 'Done', review: n => `Review and send (${n})`, first: 'Tap a card to rate',
@@ -11,7 +11,7 @@ const TEXT = {
     finish: 'Finish', failed: "We couldn't open the form", again: 'Try again',
   },
   ml: {
-    name: 'നിങ്ങളുടെ പേര്', phone: 'ഫോൺ നമ്പർ', phoneHint: 'ഒരു നമ്പറിൽ നിന്ന് ഒരു ഫീഡ്ബാക്ക്. പേരും നമ്പറും സ്കൂൾ ഓഫീസ് മാത്രമേ കാണൂ.', noNameLink: 'പേര് പറയാതെ അയക്കാം', needName: 'പേര് എഴുതൂ, അല്ലെങ്കിൽ താഴെയുള്ള വഴി തിരഞ്ഞെടുക്കൂ.', needPhone: '10 അക്ക മൊബൈൽ നമ്പർ എഴുതൂ.', replace: 'മുമ്പത്തെ ഫീഡ്ബാക്ക് മാറ്റി പുതിയത് അയക്കാം', existsHint: 'ഈ നമ്പറിൽ നിന്ന് നേരത്തെ ഫീഡ്ബാക്ക് ഉണ്ട്. മാറ്റാൻ വീണ്ടും അമർത്തൂ.', twice: 'ഈ ഫോൺ നമ്പറിൽ നിന്ന് ഫീഡ്ബാക്ക് നേരത്തെ കിട്ടിയിട്ടുണ്ട്.', twiceAnon: 'ഈ ഫോണിൽ നിന്ന് ഇന്ന് ഫീഡ്ബാക്ക് അയച്ചുകഴിഞ്ഞു.', start: 'തുടങ്ങാം', owner: 'Owner sign in',
+    name: 'നിങ്ങളുടെ പേര്', phone: 'ഫോൺ നമ്പർ', phoneHint: 'ഒരു നമ്പറിൽ നിന്ന് ഒരു ഫീഡ്ബാക്ക്. പേരും നമ്പറും സ്കൂൾ ഓഫീസ് മാത്രമേ കാണൂ.', noNameLink: 'പേര് പറയാതെ അയക്കാം', needName: 'പേര് എഴുതൂ, അല്ലെങ്കിൽ താഴെയുള്ള വഴി തിരഞ്ഞെടുക്കൂ.', needPhone: '10 അക്ക മൊബൈൽ നമ്പർ എഴുതൂ.', replace: 'മുമ്പത്തെ ഫീഡ്ബാക്ക് മാറ്റി പുതിയത് അയക്കാം', askUpdate: 'ഈ നമ്പറിൽ നിന്ന് ഫീഡ്ബാക്ക് നേരത്തെ അയച്ചിട്ടുണ്ട്. അപ്ഡേറ്റ് ചെയ്യണോ?', update: 'അതെ, അപ്ഡേറ്റ് ചെയ്യാം', keep: 'ശരി', existsHint: 'ഈ നമ്പറിൽ നിന്ന് നേരത്തെ ഫീഡ്ബാക്ക് ഉണ്ട്. മാറ്റാൻ വീണ്ടും അമർത്തൂ.', twice: 'ഈ ഫോൺ നമ്പറിൽ നിന്ന് ഫീഡ്ബാക്ക് നേരത്തെ കിട്ടിയിട്ടുണ്ട്.', twiceAnon: 'ഈ ഫോണിൽ നിന്ന് ഇന്ന് ഫീഡ്ബാക്ക് അയച്ചുകഴിഞ്ഞു.', start: 'തുടങ്ങാം', owner: 'Owner sign in',
     who: 'ആരാണ് പഠിപ്പിച്ചത്?', whoHint: 'റേറ്റ് ചെയ്യാൻ ആളുടെ കാർഡിൽ തൊടൂ.', empty: 'ഇവിടെ ഇപ്പോൾ ആരുമില്ല.',
     words: ['', 'വളരെ മോശം', 'മോശം', 'തൃപ്തിയില്ല', 'ശരാശരിയിലും താഴെ', 'ശരാശരി', 'കുഴപ്പമില്ല', 'നല്ലത്', 'വളരെ നല്ലത്', 'ഉഗ്രൻ', 'അടിപൊളി!'], turn: 'മീറ്റർ തിരിക്കൂ, അല്ലെങ്കിൽ നമ്പർ തൊടൂ', rating: '1 മുതൽ 10 വരെ റേറ്റിംഗ്',
     comments: 'നിങ്ങളുടെ അഭിപ്രായം', commentHint: 'എന്താണ് ഇഷ്ടപ്പെട്ടത്? എന്താണ് മെച്ചപ്പെടുത്തേണ്ടത്?', back: 'പിന്നോട്ട്', all: 'എല്ലാം', tap: 'റേറ്റ് ചെയ്യാം', rated: 'റേറ്റ് ചെയ്തു', close: 'അടയ്ക്കാം', ok: 'ശരി', review: n => `നോക്കി അയക്കാം (${n})`, first: 'കാർഡിൽ തൊടൂ',
@@ -113,13 +113,30 @@ const screens = {
         <label class="f">${T.phone}<input id="phone" type="tel" inputmode="tel" maxlength="18" autocomplete="tel-national" aria-describedby="phone-hint" value="${esc(draft.phone)}"></label>
         <small id="phone-hint">${T.phoneHint}</small><button class="btn go" id="next">${T.start} ${icon('next')}</button>
         <button type="button" class="btn" id="anon">${T.noNameLink}</button></form><a class="link owner-link" href="${HOME}/admin">${T.owner}</a>`;
-    for (const k of ['name', 'phone']) $(k).oninput = e => { draft[k] = e.target.value; save(); $('phone-hint').textContent = T.phoneHint; $('phone-hint').className = ''; };
+    for (const k of ['name', 'phone']) $(k).oninput = e => { draft[k] = e.target.value; replacing = false; save(); $('phone-hint').textContent = T.phoneHint; $('phone-hint').className = ''; };
     const refuse = (message, field) => { $('phone-hint').textContent = message; $('phone-hint').className = 'bad'; if (field) $(field).focus(); };
+    // Named students: the server says whether this number already sent feedback, and the student chooses to update or keep it.
+    const askNumber = async () => {
+      const b = $('next'); b.disabled = true;
+      try {
+        const { exists } = await api('/check', 'POST', { phone: draft.phone });
+        if (!exists) { replacing = false; return go('who'); }
+        const d = document.createElement('dialog');
+        d.className = 'sheet glass'; d.setAttribute('aria-label', T.askUpdate);
+        d.innerHTML = `<div style="padding:28px 24px"><p style="font-size:1.05rem;line-height:1.5">${T.askUpdate}</p><div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn go" id="upd">${T.update}</button><button class="btn" id="keep">${T.keep}</button></div></div>`;
+        d.onclose = () => { d.remove(); b.disabled = false; };
+        document.body.append(d);
+        d.querySelector('#keep').onclick = () => d.close();
+        d.querySelector('#upd').onclick = () => { replacing = true; d.close(); go('who'); };
+        d.showModal();
+      } catch (err) { b.disabled = false; toast(err.message); }
+    };
     const begin = anon => {
       draft.anon = anon; save();
       if (!anon && !draft.name.trim()) return refuse(T.needName, 'name');
       if (!anon && !phoneOf(draft.phone)) return refuse(T.needPhone, 'phone');
       if (anon && already()) return refuse(T.twiceAnon); // a number is checked by the server, which also knows about deleted feedback
+      if (!anon) return askNumber();
       go('who');
     };
     $('who-form').onsubmit = e => { e.preventDefault(); begin(false); };
@@ -145,7 +162,7 @@ const screens = {
     $('app').innerHTML = `<header class="head"><h2>${rows.length ? T.ready : T.nothing}</h2><p class="soft">${rows.length ? T.from(esc(draft.anon ? T.noName : `${draft.name.trim()}, ${phoneOf(draft.phone)}`)) : T.nothingHint}</p></header>
       <section class="box glass"><div class="list">${rows.map(([p, r]) => `<div><div class="row"><span class="pose s">${portrait(p)}</span><h3 class="grow">${esc(p.name)}</h3><span class="score ${r.rating ? '' : 'none'}"${r.rating ? ` style="background:${shade(r.rating / 10)};color:#1c1206"` : ''}>${r.rating || '–'}</span><a class="link" href="#rate-${esc(p.id)}" aria-label="${T.edit}: ${esc(p.name)}">${T.edit}</a></div>
         ${r.tags?.length ? `<p class="soft" style="margin-top:8px">${r.tags.map(local).join(', ')}</p>` : ''}${r.comment.trim() ? `<p class="quote" style="margin-top:8px">${esc(r.comment.trim())}</p>` : ''}</div>`).join('')}</div></section>
-      ${bar('who', T.send, rows.length ? '' : 'disabled')}`;
+      ${bar('who', replacing ? T.replace : T.send, rows.length ? '' : 'disabled')}`;
     document.querySelectorAll('.list .link').forEach(a => a.onclick = () => { stepped = true; });
     $('next').onclick = async e => {
       const b = e.currentTarget;

@@ -424,6 +424,13 @@ async function api(req, env, ctx) {
     const { results } = await db.prepare(`${PEOPLE} AND active = 1 ORDER BY sort, name`).bind(slug).all();
     return json({ school: s.school, people: results.map(person(s)), tags: tagsOf(s), skills: skillsOf(s), look: await look(db, s) });
   }
+  if (at === 'POST /check') {
+    // Asked on the first step, so a student who already sent feedback sees the update choice before rating.
+    await limit(db, req, s, 'check', 60, 60);
+    const p = phoneOf(body.phone);
+    const found = p ? await db.prepare(`SELECT 1 AS x FROM submissions WHERE school = ? AND phone = ?`).bind(slug, p).first() : null;
+    return json({ exists: !!found });
+  }
   if (at === 'POST /feedback') {
     await limit(db, req, s, 'feedback', 40, 60); // generous: a whole class may share one Wi-Fi
     await submit(db, body, s, ctx);
