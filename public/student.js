@@ -38,6 +38,7 @@ let before = {};
 try { before = JSON.parse(store(SENT)) || {}; } catch {}
 const already = () => Date.now() - (before.anon || 0) < 864e5;
 let replacing = false; // set when the server says this number already sent feedback
+let prefilled = ''; // the number whose earlier feedback was loaded into the draft
 const go = step => { location.hash = step; };
 const given = r => !!r && !!(r.rating || r.comment?.trim() || r.tags?.length);
 // Everyone who has been rated, in the order of the list; the office comes last.
@@ -120,14 +121,28 @@ const screens = {
       const b = $('next'); b.disabled = true;
       try {
         const { exists } = await api('/check', 'POST', { phone: draft.phone });
-        if (!exists) { replacing = false; return go('who'); }
+        if (!exists) {
+          replacing = false;
+          if (prefilled && prefilled !== phoneOf(draft.phone)) { draft.reviews = {}; draft.office = blank().office; prefilled = ''; save(); } // earlier feedback belonged to another number
+          return go('who');
+        }
         const d = document.createElement('dialog');
-        d.className = 'sheet glass'; d.setAttribute('aria-label', T.askUpdate);
-        d.innerHTML = `<div style="padding:28px 24px"><p style="font-size:1.05rem;line-height:1.5">${T.askUpdate}</p><div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn go" id="upd">${T.update}</button><button class="btn" id="keep">${T.keep}</button></div></div>`;
+        d.className = 'sheet'; d.setAttribute('aria-label', T.askUpdate);
+        d.style.cssText = 'background:#fbfaf8;color:#15191c;opacity:1';
+        d.innerHTML = `<div style="padding:28px 24px"><p style="font-size:1.1rem;line-height:1.5;color:#15191c;margin:0">${T.askUpdate}</p><div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap"><button id="upd" style="flex:1;min-width:160px;min-height:52px;border:0;border-radius:999px;background:#f5c96a;color:#15191c;font-weight:700;font-size:1rem;font-family:inherit;cursor:pointer">${T.update}</button><button id="keep" style="flex:1;min-width:120px;min-height:52px;border:1.5px solid #9aa0a4;border-radius:999px;background:#fff;color:#15191c;font-weight:700;font-size:1rem;font-family:inherit;cursor:pointer">${T.keep}</button></div></div>`;
         d.onclose = () => { d.remove(); b.disabled = false; };
         document.body.append(d);
         d.querySelector('#keep').onclick = () => d.close();
-        d.querySelector('#upd').onclick = () => { replacing = true; d.close(); go('who'); };
+        d.querySelector('#upd').onclick = async () => {
+          // Load the earlier feedback, so the student edits it rather than starting blank.
+          try {
+            const m = await api('/mine', 'POST', { phone: draft.phone });
+            draft.reviews = Object.fromEntries((m.reviews || []).map(r => [r.id, { rating: r.rating, tags: r.tags, comment: r.comment }]));
+            draft.office = m.office || blank().office;
+            prefilled = phoneOf(draft.phone); save();
+          } catch (err) { toast(err.message); return; }
+          replacing = true; d.close(); go('who');
+        };
         d.showModal();
       } catch (err) { b.disabled = false; toast(err.message); }
     };

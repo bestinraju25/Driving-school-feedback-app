@@ -431,6 +431,19 @@ async function api(req, env, ctx) {
     const found = p ? await db.prepare(`SELECT 1 AS x FROM submissions WHERE school = ? AND phone = ?`).bind(slug, p).first() : null;
     return json({ exists: !!found });
   }
+  if (at === 'POST /mine') {
+    // The earlier feedback from this number, so an update starts from what was sent before.
+    await limit(db, req, s, 'mine', 30, 60);
+    const p = phoneOf(body.phone);
+    const sub = p ? await db.prepare(`SELECT id, student FROM submissions WHERE school = ? AND phone = ?`).bind(slug, p).first() : null;
+    if (!sub) return json({ found: false });
+    const { results: rs } = await db.prepare(`SELECT instructor_id, rating, comment, tags FROM reviews WHERE submission_id = ?`).bind(sub.id).all();
+    const o = await db.prepare(`SELECT rating, comment, tags FROM office WHERE submission_id = ?`).bind(sub.id).first();
+    const tagList = t => JSON.parse(t || '[]');
+    return json({ found: true, student: sub.student,
+      reviews: rs.map(r => ({ id: r.instructor_id, rating: r.rating, comment: r.comment, tags: tagList(r.tags) })),
+      office: o ? { rating: o.rating, comment: o.comment, tags: tagList(o.tags) } : null });
+  }
   if (at === 'POST /feedback') {
     await limit(db, req, s, 'feedback', 40, 60); // generous: a whole class may share one Wi-Fi
     await submit(db, body, s, ctx);

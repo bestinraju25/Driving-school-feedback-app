@@ -38,7 +38,7 @@ The portal is at `https://driving-feedback.pages.dev`, so ALFA is at `/alfa` the
 
 ## Who sends feedback
 
-A student gives a name and mobile number, or chooses to send without a name. Each number can send one feedback per school; right after the name and number are entered, the app checks whether that number already sent feedback. If it did, the student is asked whether to update it ("Yes, update it") or keep the earlier feedback ("OK"). Updating removes the old feedback and saves the new one. Deleting feedback in the owner's panel also lets the number send again. Numbers are not verified by SMS, so anyone who knows a number could replace that person's feedback. Feedback without a name stores neither name nor number, and is limited to one a day per phone browser. The owner sees both kinds in separate sections.
+A student gives a name and mobile number, or chooses to send without a name. Each number can send one feedback per school; right after the name and number are entered, the app checks whether that number already sent feedback. If it did, the student is asked whether to update it ("Yes, update it") or keep the earlier feedback ("OK"). Updating loads the earlier ratings and comments so the student can edit them; saving replaces the old feedback. The lookup needs only the number, so anyone who knows a number can see that person's earlier feedback. Deleting feedback in the owner's panel also lets the number send again. Numbers are not verified by SMS, so anyone who knows a number could replace that person's feedback. Feedback without a name stores neither name nor number, and is limited to one a day per phone browser. The owner sees both kinds in separate sections.
 
 ## Forgotten password
 
