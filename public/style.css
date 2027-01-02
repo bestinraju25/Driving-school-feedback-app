@@ -132,3 +132,14 @@ small.bad{color:#ffb9ad;font-weight:600;opacity:1}.owner-link{justify-self:cente
 .order{display:grid;gap:8px;grid-template-columns:1fr;position:relative}
 .arrows{display:flex;gap:10px;justify-content:flex-end}
 .arrows .btn:disabled{opacity:.3}
+/* thank-you page: centred, no button */
+.thanks{min-height:calc(100dvh - 190px);display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding-bottom:40px}
+.thanks h1{font-size:clamp(40px,11vw,56px);line-height:1.05;margin:4px 0 0;text-shadow:0 2px 18px rgb(4 14 22/.7)}
+.thanks p{font-size:clamp(18px,4.6vw,21px);max-width:18em;margin:0;line-height:1.5;text-shadow:0 1px 14px rgb(4 14 22/.8)}
+.thanks small{margin-top:18px;font-size:15px;opacity:.75}
+.tick-badge{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ffe7a8,#f2b548);box-shadow:0 0 0 10px rgb(255 226 168/.14),0 18px 48px rgb(242 181 72/.45);animation:pop .6s cubic-bezier(.2,1.5,.4,1) both}
+.tick-badge .i{width:48px;height:48px;stroke:#1b1506;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.tick-badge{animation:none}}
+#app:has(.thanks) .brand{justify-self:center}
+.thanks small{opacity:.92;text-shadow:0 1px 12px rgb(4 14 22/.95);background:rgb(4 14 22/.35);padding:6px 14px;border-radius:99px}

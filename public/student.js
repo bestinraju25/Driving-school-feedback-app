@@ -17,7 +17,7 @@ const TEXT = {
     comments: 'നിങ്ങളുടെ അഭിപ്രായം', commentHint: 'എന്താണ് ഇഷ്ടപ്പെട്ടത്? എന്താണ് മെച്ചപ്പെടുത്തേണ്ടത്?', back: 'പിന്നോട്ട്', all: 'എല്ലാം', tap: 'റേറ്റ് ചെയ്യാം', rated: 'റേറ്റ് ചെയ്തു', close: 'അടയ്ക്കാം', ok: 'ശരി', review: n => `നോക്കി അയക്കാം (${n})`, first: 'കാർഡിൽ തൊടൂ',
     office: 'ഞങ്ങളുടെ ഓഫീസ്', officeHint: 'ലൈസൻസ് പേപ്പറുകൾ, ടെസ്റ്റ് തീയതി, സ്റ്റാഫിന്റെ സഹായം.', well: 'എന്തൊക്കെ നന്നായി?', officeComment: 'ഉടമയോട് പറയാനുള്ളത് എഴുതാം',
     ready: 'അയക്കട്ടെ?', from: n => `അയക്കുന്നത്: ${n}`, noName: 'പേര് പറയാതെ', nothing: 'അയക്കാൻ ഒന്നുമില്ല', nothingHint: 'പിന്നോട്ട് പോയി റേറ്റിംഗോ അഭിപ്രായമോ ചേർക്കൂ.', edit: 'മാറ്റാം', send: 'ഫീഡ്ബാക്ക് അയക്കാം', sending: 'അയക്കുന്നു…',
-    finish: 'കഴിഞ്ഞു', failed: 'ഫോം തുറക്കാനായില്ല', again: 'വീണ്ടും ശ്രമിക്കാം',
+    failed: 'ഫോം തുറക്കാനായില്ല', again: 'വീണ്ടും ശ്രമിക്കാം',
     // Words that arrive from the server in English.
     'Patient': 'ക്ഷമയോടെ പഠിപ്പിച്ചു', 'Explains clearly': 'വ്യക്തമായി പറഞ്ഞുതന്നു', 'Builds confidence': 'ആത്മവിശ്വാസം തന്നു', 'On time': 'കൃത്യസമയം പാലിച്ചു', 'Friendly': 'നല്ല പെരുമാറ്റം', 'Safe driving': 'സുരക്ഷിത ഡ്രൈവിംഗ്',
     'Smooth scheduling': 'സമയക്രമം', 'Friendly staff': 'സ്റ്റാഫിന്റെ പെരുമാറ്റം', 'Quick documentation': 'വേഗത്തിലുള്ള പേപ്പർവർക്ക്', 'Clear information': 'വ്യക്തമായ വിവരങ്ങൾ', 'Helpful support': 'സഹായം', 'Clean office': 'വൃത്തിയുള്ള ഓഫീസ്',
@@ -160,8 +160,13 @@ const screens = {
   },
   done() {
     if (!sent) return location.replace('#home');
-    $('app').innerHTML = `${brand(info.school)}<header class="hero"><h1>${word('thanks')}</h1><p>${word('done')}</p></header><a class="btn go foot" href="#home">${T.finish}</a>`;
+    // No button: the feedback is sent, so the page only says so. The tab closes itself where the browser allows it.
+    $('app').innerHTML = `${brand(info.school)}<div class="thanks" role="status">
+      <span class="tick-badge" aria-hidden="true">${icon('tick')}</span>
+      <h1>${word('thanks')}</h1><p>${word('done')}</p>
+      <small>${lang === 'ml' ? 'ഇനി ഈ ടാബ് അടയ്ക്കാം.' : 'You can close this tab now.'}</small></div>`;
     confetti();
+    setTimeout(() => window.close(), 1500); // browsers only allow this for some tabs; the text above covers the rest
   },
 };
 
